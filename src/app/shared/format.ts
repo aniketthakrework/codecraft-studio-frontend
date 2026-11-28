@@ -1,4 +1,23 @@
-import { ProjectStatus } from '../core/api/models';
+import { ProjectStatus, TopicCategory } from '../core/api/models';
+
+const CATEGORY_SHORT: Record<TopicCategory, string> = {
+  PROGRAMMING_FUNDAMENTALS: 'Fundamentals',
+  SOFTWARE_ARCHITECTURE: 'Architecture',
+  SOFTWARE_CRAFTSMANSHIP: 'Craftsmanship',
+  MODERN_DEVELOPMENT: 'Modern dev',
+};
+
+/** Compact label for the four content pillars, e.g. on topic cards. */
+export function categoryLabel(category: TopicCategory | null): string {
+  return category ? CATEGORY_SHORT[category] : 'Uncategorised';
+}
+
+/** Random key so a double-submitted request returns the same server-side job. */
+export function newIdempotencyKey(): string {
+  return (
+    globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
+}
 
 const LABEL_OVERRIDES: Record<string, string> = {
   LONG_FORM: 'Long-form (16:9)',

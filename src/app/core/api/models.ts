@@ -130,3 +130,99 @@ export interface ProblemDetail {
   instance?: string;
   errors?: Record<string, string>;
 }
+
+// ---------- Topics ----------
+
+export const TOPIC_CATEGORIES = [
+  'PROGRAMMING_FUNDAMENTALS',
+  'SOFTWARE_ARCHITECTURE',
+  'SOFTWARE_CRAFTSMANSHIP',
+  'MODERN_DEVELOPMENT',
+] as const;
+export type TopicCategory = (typeof TOPIC_CATEGORIES)[number];
+
+export const TOPIC_STATUSES = ['IDEA', 'SELECTED', 'ARCHIVED'] as const;
+export type TopicStatus = (typeof TOPIC_STATUSES)[number];
+
+export type TopicSource = 'AI' | 'MANUAL';
+
+export interface Topic {
+  id: string;
+  title: string;
+  /** One-sentence hook. */
+  description: string | null;
+  rationale: string | null;
+  keyPoints: string[];
+  category: TopicCategory | null;
+  difficultyLevel: AudienceLevel | null;
+  status: TopicStatus;
+  source: TopicSource;
+  generationJobId: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GenerateTopicsRequest {
+  category?: TopicCategory | null;
+  audienceLevel?: AudienceLevel | null;
+  count?: number;
+  focus?: string | null;
+}
+
+export interface CreateTopicRequest {
+  title: string;
+  description?: string | null;
+  rationale?: string | null;
+  keyPoints?: string[];
+  category: TopicCategory;
+  difficultyLevel: AudienceLevel;
+}
+
+// ---------- Jobs ----------
+
+export const JOB_STATUSES = ['QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED'] as const;
+export type JobStatus = (typeof JOB_STATUSES)[number];
+
+export interface Job {
+  id: string;
+  projectId: string | null;
+  type: string;
+  status: JobStatus;
+  progress: number;
+  progressMessage: string | null;
+  attempts: number;
+  maxAttempts: number;
+  cancelRequested: boolean;
+  result: Record<string, unknown> | null;
+  errorMessage: string | null;
+  runAfter: string;
+  createdAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  updatedAt: string;
+}
+
+export function isTerminal(status: JobStatus): boolean {
+  return status === 'SUCCEEDED' || status === 'FAILED' || status === 'CANCELLED';
+}
+
+// ---------- AI usage ----------
+
+export interface AiUsage {
+  month: string;
+  provider: string;
+  model: string;
+  spentUsd: number;
+  spentInr: number;
+  budgetInr: number;
+  remainingInr: number;
+  operations: {
+    provider: string;
+    operation: string;
+    calls: number;
+    inputTokens: number;
+    outputTokens: number;
+    costUsd: number;
+  }[];
+}

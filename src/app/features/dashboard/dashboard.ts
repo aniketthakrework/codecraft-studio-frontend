@@ -2,9 +2,10 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { AiApi } from '../../core/api/ai-api';
 import { ApiError, toApiError } from '../../core/api/api-error';
 import { DashboardApi } from '../../core/api/dashboard-api';
-import { DashboardSummary, PROJECT_STATUSES, ProjectStatus } from '../../core/api/models';
+import { AiUsage, DashboardSummary, PROJECT_STATUSES, ProjectStatus } from '../../core/api/models';
 import { StatusTone, formatDuration, humanize, statusTone } from '../../shared/format';
 import { StatePanel } from '../../shared/state-panel';
 import { StatusBadge } from '../../shared/status-badge';
@@ -32,9 +33,17 @@ interface PipelineSegment {
 })
 export class Dashboard {
   private readonly api = inject(DashboardApi);
+  private readonly aiApi = inject(AiApi);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly summary = signal<DashboardSummary | null>(null);
+  /** Optional: the dashboard still works if usage cannot be loaded. */
+  protected readonly aiUsage = signal<AiUsage | null>(null);
+  protected readonly aiSpentPercent = computed(() => {
+    const u = this.aiUsage();
+    if (!u || u.budgetInr <= 0) return 0;
+    return Math.min(100, (u.spentInr / u.budgetInr) * 100);
+  });
   protected readonly loading = signal(true);
   protected readonly error = signal<ApiError | null>(null);
   protected readonly formatDuration = formatDuration;
@@ -92,6 +101,13 @@ export class Dashboard {
           this.error.set(toApiError(err));
           this.loading.set(false);
         },
+      });
+    this.aiApi
+      .usage()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (usage) => this.aiUsage.set(usage),
+        error: () => this.aiUsage.set(null),
       });
   }
 }

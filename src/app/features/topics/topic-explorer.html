@@ -1,0 +1,142 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Ideas</span>
+      <h1>Topic Explorer</h1>
+      <p>Generate video ideas, keep the good ones, and turn one into a project.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn" (click)="togglePanel('add')">+ Add manually</button>
+      <button type="button" class="btn btn-primary" (click)="togglePanel('generate')">
+        ✦ Generate ideas
+      </button>
+    </div>
+  </header>
+
+  @if (panel() === 'generate') {
+    <app-topic-generator (generated)="onGenerated($event)" (closed)="panel.set(null)" />
+  } @else if (panel() === 'add') {
+    <app-topic-form (created)="onCreated($event)" (closed)="panel.set(null)" />
+  }
+
+  @if (notice(); as msg) {
+    <div class="alert alert-success" role="status">
+      <span>{{ msg }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="notice.set(null)">Dismiss</button>
+    </div>
+  }
+  @if (actionError(); as msg) {
+    <div class="alert alert-danger" role="alert">
+      <span>{{ msg }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="actionError.set(null)">
+        Dismiss
+      </button>
+    </div>
+  }
+
+  <div class="filters card">
+    <input
+      class="input search"
+      type="search"
+      placeholder="Search titles and hooks…"
+      aria-label="Search topics"
+      [value]="query()"
+      (input)="onSearch($any($event.target).value)"
+    />
+    <select
+      class="select"
+      aria-label="Category"
+      [value]="category() ?? ''"
+      (change)="setFilter('category', $any($event.target).value)"
+    >
+      <option value="">All categories</option>
+      @for (c of categories; track c) {
+        <option [value]="c">{{ humanize(c) }}</option>
+      }
+    </select>
+    <select
+      class="select"
+      aria-label="Difficulty"
+      [value]="difficulty() ?? ''"
+      (change)="setFilter('difficulty', $any($event.target).value)"
+    >
+      <option value="">All levels</option>
+      @for (a of audiences; track a) {
+        <option [value]="a">{{ humanize(a) }}</option>
+      }
+    </select>
+    <select
+      class="select"
+      aria-label="Status"
+      [value]="status() ?? ''"
+      (change)="setFilter('status', $any($event.target).value)"
+    >
+      <option value="">Any status</option>
+      @for (s of statuses; track s) {
+        <option [value]="s">{{ s === 'IDEA' ? 'Ideas' : humanize(s) }}</option>
+      }
+    </select>
+  </div>
+
+  @if (loading() && !page()) {
+    <div class="card"><app-state-panel kind="loading" title="Loading topics…" /></div>
+  } @else if (error(); as err) {
+    <div class="card">
+      <app-state-panel kind="error" [title]="err.title" [message]="err.message" (retry)="load()" />
+    </div>
+  } @else if (page(); as p) {
+    @if (p.content.length === 0) {
+      <div class="card">
+        @if (query() || category() || difficulty() || status() !== 'IDEA') {
+          <app-state-panel kind="empty" title="No topics match" message="Try different filters." />
+        } @else {
+          <app-state-panel
+            kind="empty"
+            title="No topic ideas yet"
+            message="Generate a batch with AI or add one you already have in mind."
+          >
+            <button type="button" class="btn btn-primary btn-sm" (click)="panel.set('generate')">
+              ✦ Generate ideas
+            </button>
+          </app-state-panel>
+        }
+      </div>
+    } @else {
+      <p class="count faint">
+        {{ p.totalElements }} {{ p.totalElements === 1 ? 'topic' : 'topics' }}
+      </p>
+      <div class="grid" [class.stale]="loading()">
+        @for (topic of p.content; track topic.id) {
+          <app-topic-card
+            [topic]="topic"
+            [busy]="busyId() === topic.id"
+            (use)="use(topic)"
+            (archive)="setArchived(topic, true)"
+            (restore)="setArchived(topic, false)"
+          />
+        }
+      </div>
+      @if (p.totalPages > 1) {
+        <nav class="pager" aria-label="Pagination">
+          <button
+            type="button"
+            class="btn btn-sm"
+            [disabled]="p.page === 0"
+            (click)="goTo(p.page - 1)"
+          >
+            ← Previous
+          </button>
+          <span class="faint mono">{{ p.page + 1 }} / {{ p.totalPages }}</span>
+          <button
+            type="button"
+            class="btn btn-sm"
+            [disabled]="p.page + 1 >= p.totalPages"
+            (click)="goTo(p.page + 1)"
+          >
+            Next →
+          </button>
+        </nav>
+      }
+    }
+  }
+</section>

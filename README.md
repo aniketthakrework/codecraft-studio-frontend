@@ -3,11 +3,14 @@
 Angular UI for CodeCraft Studio, the local video-production tool behind **Algo Craft by Aniket**.
 Works with [codecraft-studio-backend](https://github.com/aniketthakrework/codecraft-studio-backend).
 
-## Status: Milestone 1 (Foundation) — frontend
+## Status
+
+Milestone 1 complete; Milestone 2 (AI content engine) in progress.
 
 | Page | What it does |
 |---|---|
-| Dashboard | Project counts by lifecycle bucket, pipeline bar, recent projects |
+| Dashboard | Project counts by lifecycle bucket, pipeline bar, recent projects, AI spend vs monthly budget |
+| Topic Explorer | Generate topic ideas with AI (live job progress), add ideas manually, filter/search, archive, and turn a topic into a project |
 | Projects | List with status filter, paging, edit, delete (drafts only) |
 | New / Edit project | Title, format, duration (with spoken-word estimate), language, audience, visual style |
 | Channel | Edit the publishing channel (name, URL, YouTube ID, default language) |

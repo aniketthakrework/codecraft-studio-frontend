@@ -25,14 +25,31 @@
       }
     </div>
 
+    @if (aiUsage(); as ai) {
+      <div class="card ai" [class.over]="aiSpentPercent() >= 100">
+        <div class="ai-head">
+          <h2>AI spend · {{ ai.month }}</h2>
+          <span class="faint mono">{{ ai.provider }} · {{ ai.model }}</span>
+        </div>
+        <div class="ai-figures">
+          <span class="mono ai-spent">₹{{ ai.spentInr.toFixed(2) }}</span>
+          <span class="faint"
+            >of ₹{{ ai.budgetInr }} budget · ₹{{ ai.remainingInr.toFixed(2) }} left</span
+          >
+        </div>
+        <div class="ai-bar"><span [style.width.%]="aiSpentPercent()"></span></div>
+      </div>
+    }
+
     @if (s.totalProjects === 0) {
       <div class="card">
         <app-state-panel
           kind="empty"
           title="No projects yet"
-          message="Start with the first planned video: “How Java HashMap Works Internally”."
+          message="Pick a topic to start — the first planned video is “How Java HashMap Works Internally”."
         >
-          <a routerLink="/projects/new" class="btn btn-primary btn-sm">Create first project</a>
+          <a routerLink="/topics" class="btn btn-primary btn-sm">Find a topic</a>
+          <a routerLink="/projects/new" class="btn btn-sm">Create project</a>
         </app-state-panel>
       </div>
     } @else {

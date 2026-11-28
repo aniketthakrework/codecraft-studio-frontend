@@ -17,6 +17,6 @@ describe('App shell', () => {
 
     expect(el.querySelector('.brand')?.textContent).toContain('CodeCraft Studio');
     const links = Array.from(el.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
-    expect(links).toEqual(['Dashboard', 'Projects', 'Channel']);
+    expect(links).toEqual(['Dashboard', 'Topics', 'Projects', 'Channel']);
   });
 });

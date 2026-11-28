@@ -2,8 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
+import { AiApi } from '../../core/api/ai-api';
 import { DashboardApi } from '../../core/api/dashboard-api';
-import { DashboardSummary, PROJECT_STATUSES, ProjectStatus } from '../../core/api/models';
+import { AiUsage, DashboardSummary, PROJECT_STATUSES, ProjectStatus } from '../../core/api/models';
 import { Dashboard } from './dashboard';
 
 function summary(partial: Partial<Record<ProjectStatus, number>>): DashboardSummary {
@@ -40,10 +41,28 @@ function summary(partial: Partial<Record<ProjectStatus, number>>): DashboardSumm
   };
 }
 
-async function render(response: Observable<DashboardSummary>): Promise<HTMLElement> {
+const USAGE: AiUsage = {
+  month: '2026-11',
+  provider: 'openai',
+  model: 'test-model',
+  spentUsd: 5,
+  spentInr: 425,
+  budgetInr: 2000,
+  remainingInr: 1575,
+  operations: [],
+};
+
+async function render(
+  response: Observable<DashboardSummary>,
+  usage: Observable<AiUsage> = of(USAGE),
+): Promise<HTMLElement> {
   await TestBed.configureTestingModule({
     imports: [Dashboard],
-    providers: [provideRouter([]), { provide: DashboardApi, useValue: { get: () => response } }],
+    providers: [
+      provideRouter([]),
+      { provide: DashboardApi, useValue: { get: () => response } },
+      { provide: AiApi, useValue: { usage: () => usage } },
+    ],
   }).compileComponents();
   const fixture = TestBed.createComponent(Dashboard);
   await fixture.whenStable();
@@ -69,6 +88,23 @@ describe('Dashboard', () => {
     const el = await render(of(empty));
     expect(el.textContent).toContain('No projects yet');
     expect(el.querySelector('a[href="/projects/new"]')).not.toBeNull();
+  });
+
+  it('shows AI spend against the monthly budget', async () => {
+    const el = await render(of(summary({ DRAFT: 1 })));
+    const card = el.querySelector('.ai');
+    expect(card?.textContent).toContain('₹425.00');
+    expect(card?.textContent).toContain('of ₹2000 budget');
+    expect((card?.querySelector('.ai-bar span') as HTMLElement).style.width).toBe('21.25%');
+  });
+
+  it('still renders when AI usage cannot be loaded', async () => {
+    const el = await render(
+      of(summary({ DRAFT: 1 })),
+      throwError(() => new HttpErrorResponse({ status: 500 })),
+    );
+    expect(el.querySelector('.ai')).toBeNull();
+    expect(el.querySelectorAll('.tile').length).toBe(6);
   });
 
   it('shows an error state when the backend is unreachable', async () => {

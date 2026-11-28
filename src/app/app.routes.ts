@@ -10,6 +10,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
   },
   {
+    path: 'topics',
+    title: 'Topic Explorer' + suffix,
+    loadComponent: () => import('./features/topics/topic-explorer').then((m) => m.TopicExplorer),
+  },
+  {
     path: 'projects',
     title: 'Projects' + suffix,
     loadComponent: () =>

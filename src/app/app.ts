@@ -15,13 +15,14 @@ interface NavItem {
 export class App {
   protected readonly nav: NavItem[] = [
     { label: 'Dashboard', path: '/dashboard' },
+    { label: 'Topics', path: '/topics' },
     { label: 'Projects', path: '/projects' },
     { label: 'Channel', path: '/channel' },
   ];
 
   /** Roadmap modules from PLAN.md, shown so the studio layout is visible early. */
   protected readonly upcoming = [
-    'Topic Explorer',
+    'Research',
     'Script Editor',
     'Scene Editor',
     'Media Library',

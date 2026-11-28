@@ -21,9 +21,10 @@ The backend (`codecraft-studio-backend`) must be running for live data.
 ## Structure (`src/app`) — organised by feature
 - `core/api/` — `models.ts` (types mirroring backend DTOs), one `*-api.ts` service per resource, `api-error.ts`
   (normalises RFC 9457 problem details into `ApiError`)
-- `shared/` — reusable UI (`StatusBadge`, `StatePanel` for loading/empty/error) and pure helpers (`format.ts`)
-- `features/<feature>/` — routed pages: `dashboard`, `projects/project-list`, `projects/project-form`,
-  `channel-settings`
+- `shared/` — reusable UI (`StatusBadge`, `StatePanel` for loading/empty/error, `JobProgress` for background
+  jobs) and pure helpers (`format.ts`)
+- `features/<feature>/` — routed pages: `dashboard`, `topics` (explorer + card/generator/form children),
+  `projects/project-list`, `projects/project-form`, `channel-settings`
 - File naming follows the current Angular style guide: `dashboard.ts` / `dashboard.html` / `dashboard.scss`,
   class `Dashboard` (no `.component` suffix).
 
@@ -35,6 +36,9 @@ The backend (`codecraft-studio-backend`) must be running for live data.
 - Updates send the entity `version`; on 409 offer “Reload latest”.
 - When the backend DTOs change, update `core/api/models.ts` in the same change.
 - Keep component styles small (budget: 6 kB warn); shared styling belongs in `styles.scss`.
+- Long-running backend work returns a job (`202 Accepted`). Show it with `<app-job-progress [jobId]>` and react
+  to its `finished` output; never poll by hand. Send an `Idempotency-Key` (`newIdempotencyKey()`) on
+  user-triggered generation requests.
 
 ## Rules
 - Never put API keys or secrets in frontend code — AI providers are called only by the backend.

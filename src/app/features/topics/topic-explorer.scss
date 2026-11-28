@@ -1,0 +1,50 @@
+.header-actions {
+  display: flex;
+  gap: 10px;
+}
+
+app-topic-generator,
+app-topic-form {
+  display: block;
+  margin-bottom: 20px;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 16px;
+
+  @media (max-width: 860px) {
+    grid-template-columns: 1fr 1fr;
+
+    .search {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.count {
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  transition: opacity 0.15s;
+
+  &.stale {
+    opacity: 0.6;
+  }
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 20px;
+}
