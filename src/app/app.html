@@ -1,0 +1,38 @@
+<div class="shell">
+  <aside class="sidebar">
+    <a routerLink="/dashboard" class="brand">
+      <span class="logo mono" aria-hidden="true">&lt;/&gt;</span>
+      <span>
+        <strong>CodeCraft Studio</strong>
+        <small>Algo Craft by Aniket</small>
+      </span>
+    </a>
+
+    <a routerLink="/projects/new" class="btn btn-primary new">+ New project</a>
+
+    <nav aria-label="Main">
+      @for (item of nav; track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: false }"
+        >
+          {{ item.label }}
+        </a>
+      }
+    </nav>
+
+    <div class="upcoming">
+      <span class="eyebrow">Coming next</span>
+      @for (name of upcoming; track name) {
+        <span class="soon">{{ name }}</span>
+      }
+    </div>
+
+    <footer class="faint mono">v0.1 · local</footer>
+  </aside>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>

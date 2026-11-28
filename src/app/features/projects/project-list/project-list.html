@@ -1,0 +1,158 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Production</span>
+      <h1>Projects</h1>
+      <p>Every video project, most recently updated first.</p>
+    </div>
+    <a routerLink="/projects/new" class="btn btn-primary">+ New project</a>
+  </header>
+
+  @if (actionError(); as msg) {
+    <div class="alert alert-danger" role="alert">
+      <span>{{ msg }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="actionError.set(null)">
+        Dismiss
+      </button>
+    </div>
+  }
+
+  <div class="card">
+    <div class="toolbar">
+      <label class="filter">
+        <span class="muted">Status</span>
+        <select
+          class="select"
+          [value]="status() ?? ''"
+          (change)="onStatusChange($any($event.target).value)"
+        >
+          <option value="">All statuses</option>
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ humanize(s) }}</option>
+          }
+        </select>
+      </label>
+      @if (page(); as p) {
+        <span class="faint"
+          >{{ p.totalElements }} {{ p.totalElements === 1 ? 'project' : 'projects' }}</span
+        >
+      }
+    </div>
+
+    @if (loading()) {
+      <app-state-panel kind="loading" title="Loading projects…" />
+    } @else if (error(); as err) {
+      <app-state-panel kind="error" [title]="err.title" [message]="err.message" (retry)="load()" />
+    } @else if (page(); as p) {
+      @if (p.content.length === 0) {
+        @if (status()) {
+          <app-state-panel
+            kind="empty"
+            title="No projects with this status"
+            message="Try another filter."
+          />
+        } @else {
+          <app-state-panel
+            kind="empty"
+            title="No projects yet"
+            message="Create a project to start producing a video."
+          >
+            <a routerLink="/projects/new" class="btn btn-primary btn-sm">Create project</a>
+          </app-state-panel>
+        }
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Status</th>
+                <th>Format</th>
+                <th>Duration</th>
+                <th>Audience</th>
+                <th>Updated</th>
+                <th><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (project of p.content; track project.id) {
+                <tr>
+                  <td>
+                    <a [routerLink]="['/projects', project.id, 'edit']" class="title">{{
+                      project.title
+                    }}</a>
+                  </td>
+                  <td><app-status-badge [status]="project.status" /></td>
+                  <td class="muted">
+                    {{ project.videoFormat === 'SHORT' ? 'Short' : 'Long-form' }}
+                  </td>
+                  <td class="mono">{{ formatDuration(project.targetDurationSeconds) }}</td>
+                  <td class="muted">{{ humanize(project.audienceLevel) }}</td>
+                  <td class="faint nowrap">{{ project.updatedAt | date: 'MMM d, y' }}</td>
+                  <td class="actions">
+                    @if (confirmingId() === project.id) {
+                      <span class="confirm">
+                        Delete?
+                        <button
+                          type="button"
+                          class="btn btn-danger btn-sm"
+                          (click)="delete(project)"
+                        >
+                          Yes
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-ghost btn-sm"
+                          (click)="confirmingId.set(null)"
+                        >
+                          No
+                        </button>
+                      </span>
+                    } @else {
+                      <a
+                        [routerLink]="['/projects', project.id, 'edit']"
+                        class="btn btn-ghost btn-sm"
+                        >Edit</a
+                      >
+                      @if (project.status === 'DRAFT') {
+                        <button
+                          type="button"
+                          class="btn btn-ghost btn-sm"
+                          (click)="confirmingId.set(project.id)"
+                        >
+                          Delete
+                        </button>
+                      }
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (p.totalPages > 1) {
+          <nav class="pager" aria-label="Pagination">
+            <button
+              type="button"
+              class="btn btn-sm"
+              [disabled]="p.page === 0"
+              (click)="goTo(p.page - 1)"
+            >
+              ← Previous
+            </button>
+            <span class="faint mono">{{ p.page + 1 }} / {{ p.totalPages }}</span>
+            <button
+              type="button"
+              class="btn btn-sm"
+              [disabled]="p.page + 1 >= p.totalPages"
+              (click)="goTo(p.page + 1)"
+            >
+              Next →
+            </button>
+          </nav>
+        }
+      }
+    }
+  </div>
+</section>

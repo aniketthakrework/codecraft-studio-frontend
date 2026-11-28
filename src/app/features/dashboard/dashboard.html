@@ -1,0 +1,86 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Studio overview</span>
+      <h1>Dashboard</h1>
+      <p>Where every video for Algo Craft by Aniket stands right now.</p>
+    </div>
+    <a routerLink="/projects/new" class="btn btn-primary">+ New project</a>
+  </header>
+
+  @if (loading()) {
+    <div class="card"><app-state-panel kind="loading" title="Loading dashboard…" /></div>
+  } @else if (error(); as err) {
+    <div class="card">
+      <app-state-panel kind="error" [title]="err.title" [message]="err.message" (retry)="load()" />
+    </div>
+  } @else if (summary(); as s) {
+    <div class="tiles">
+      @for (tile of tiles(); track tile.label) {
+        <div class="card tile" [attr.data-tone]="tile.tone">
+          <span class="tile-label">{{ tile.label }}</span>
+          <span class="tile-value mono">{{ tile.value }}</span>
+          <span class="tile-hint">{{ tile.hint }}</span>
+        </div>
+      }
+    </div>
+
+    @if (s.totalProjects === 0) {
+      <div class="card">
+        <app-state-panel
+          kind="empty"
+          title="No projects yet"
+          message="Start with the first planned video: “How Java HashMap Works Internally”."
+        >
+          <a routerLink="/projects/new" class="btn btn-primary btn-sm">Create first project</a>
+        </app-state-panel>
+      </div>
+    } @else {
+      <div class="grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Pipeline</h2>
+            <span class="faint">{{ s.totalProjects }} projects</span>
+          </div>
+          <div class="bar" role="img" aria-label="Projects by status">
+            @for (seg of pipeline(); track seg.status) {
+              <span
+                class="seg"
+                [attr.data-tone]="seg.tone"
+                [style.width.%]="seg.percent"
+                [title]="seg.label + ': ' + seg.count"
+              ></span>
+            }
+          </div>
+          <ul class="legend">
+            @for (seg of pipeline(); track seg.status) {
+              <li>
+                <app-status-badge [status]="seg.status" />
+                <span class="mono">{{ seg.count }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Recent projects</h2>
+            <a routerLink="/projects">View all</a>
+          </div>
+          <ul class="recent">
+            @for (p of s.recentProjects; track p.id) {
+              <li>
+                <a [routerLink]="['/projects', p.id, 'edit']" class="title">{{ p.title }}</a>
+                <app-status-badge [status]="p.status" />
+                <span class="meta faint">
+                  {{ formatDuration(p.targetDurationSeconds) }} · updated
+                  {{ p.updatedAt | date: 'MMM d, HH:mm' }}
+                </span>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+    }
+  }
+</section>

@@ -1,0 +1,37 @@
+import { Routes } from '@angular/router';
+
+const suffix = ' · CodeCraft Studio';
+
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+  {
+    path: 'dashboard',
+    title: 'Dashboard' + suffix,
+    loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+  },
+  {
+    path: 'projects',
+    title: 'Projects' + suffix,
+    loadComponent: () =>
+      import('./features/projects/project-list/project-list').then((m) => m.ProjectList),
+  },
+  {
+    path: 'projects/new',
+    title: 'New project' + suffix,
+    loadComponent: () =>
+      import('./features/projects/project-form/project-form').then((m) => m.ProjectForm),
+  },
+  {
+    path: 'projects/:id/edit',
+    title: 'Edit project' + suffix,
+    loadComponent: () =>
+      import('./features/projects/project-form/project-form').then((m) => m.ProjectForm),
+  },
+  {
+    path: 'channel',
+    title: 'Channel' + suffix,
+    loadComponent: () =>
+      import('./features/channel-settings/channel-settings').then((m) => m.ChannelSettings),
+  },
+  { path: '**', redirectTo: 'dashboard' },
+];

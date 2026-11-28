@@ -1,0 +1,156 @@
+<section class="page narrow">
+  <header class="page-header">
+    <div>
+      <a routerLink="/projects" class="back">← Projects</a>
+      <h1>{{ isEdit() ? 'Edit project' : 'New project' }}</h1>
+      <p>
+        {{
+          isEdit()
+            ? 'Update the production settings for this video.'
+            : 'Configure a new video. You can change these later.'
+        }}
+      </p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="card"><app-state-panel kind="loading" title="Loading…" /></div>
+  } @else if (loadError(); as err) {
+    <div class="card">
+      <app-state-panel kind="error" [title]="err.title" [message]="err.message" (retry)="load()">
+        <a routerLink="/projects" class="btn btn-ghost btn-sm">Back to projects</a>
+      </app-state-panel>
+    </div>
+  } @else if (!isEdit() && channels().length === 0) {
+    <div class="card">
+      <app-state-panel
+        kind="empty"
+        title="No channel configured"
+        message="A project belongs to a channel. Create one first."
+      />
+    </div>
+  } @else {
+    @if (project(); as p) {
+      <div class="meta card">
+        <app-status-badge [status]="p.status" />
+        <span class="faint">Created {{ p.createdAt | date: 'MMM d, y HH:mm' }}</span>
+        <span class="faint">Updated {{ p.updatedAt | date: 'MMM d, y HH:mm' }}</span>
+        <span class="faint mono">v{{ p.version }}</span>
+      </div>
+    }
+
+    @if (locked()) {
+      <div class="alert alert-danger">
+        This project is {{ humanize(project()!.status) }} and can no longer be edited.
+      </div>
+    }
+
+    @if (saveError(); as err) {
+      <div class="alert alert-danger" role="alert">
+        <span
+          ><strong>{{ err.title }}:</strong> {{ err.message }}</span
+        >
+        @if (err.status === 409 && isEdit()) {
+          <button type="button" class="btn btn-sm" (click)="load()">Reload latest</button>
+        }
+      </div>
+    }
+
+    <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="form-grid">
+        <div class="field span-2">
+          <label for="title">Title</label>
+          <input
+            id="title"
+            class="input"
+            formControlName="title"
+            placeholder="How Java HashMap Works Internally"
+          />
+          @if (errorFor('title'); as msg) {
+            <span class="error">{{ msg }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="channel">Channel</label>
+          <select id="channel" class="select" formControlName="channelId">
+            @for (c of channels(); track c.id) {
+              <option [value]="c.id">{{ c.name }}</option>
+            }
+          </select>
+          @if (isEdit()) {
+            <span class="hint">Fixed after creation</span>
+          }
+          @if (errorFor('channelId'); as msg) {
+            <span class="error">{{ msg }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="format">Format</label>
+          <select
+            id="format"
+            class="select"
+            formControlName="videoFormat"
+            (change)="onFormatChange()"
+          >
+            @for (f of formats; track f) {
+              <option [value]="f">{{ humanize(f) }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="duration">Target duration (minutes)</label>
+          <input
+            id="duration"
+            class="input mono"
+            type="number"
+            step="0.5"
+            min="0.5"
+            max="120"
+            formControlName="durationMinutes"
+          />
+          @if (errorFor('durationMinutes'); as msg) {
+            <span class="error">{{ msg }}</span>
+          } @else {
+            <span class="hint">≈ {{ wordEstimate() }} spoken words at {{ wpm }} wpm</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="language">Language</label>
+          <input id="language" class="input mono" formControlName="language" placeholder="en" />
+          @if (errorFor('language'); as msg) {
+            <span class="error">{{ msg }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="audience">Audience level</label>
+          <select id="audience" class="select" formControlName="audienceLevel">
+            @for (a of audiences; track a) {
+              <option [value]="a">{{ humanize(a) }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="style">Visual style</label>
+          <select id="style" class="select" formControlName="visualStyle">
+            @for (s of styles; track s) {
+              <option [value]="s">{{ humanize(s) }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <a routerLink="/projects" class="btn btn-ghost">Cancel</a>
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || locked()">
+          {{ saving() ? 'Saving…' : isEdit() ? 'Save changes' : 'Create project' }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

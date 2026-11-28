@@ -1,0 +1,122 @@
+<section class="page narrow">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Publishing brand</span>
+      <h1>Channel</h1>
+      <p>
+        The YouTube channel your videos are produced for. Its language is the default for new
+        projects.
+      </p>
+    </div>
+    @if (channels().length > 1) {
+      <select
+        class="select picker"
+        [value]="selected()?.id"
+        (change)="onSelect($any($event.target).value)"
+      >
+        @for (c of channels(); track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="card"><app-state-panel kind="loading" title="Loading channel…" /></div>
+  } @else if (loadError(); as err) {
+    <div class="card">
+      <app-state-panel kind="error" [title]="err.title" [message]="err.message" (retry)="load()" />
+    </div>
+  } @else if (selected(); as channel) {
+    @if (saved()) {
+      <div class="alert alert-success" role="status">Channel saved.</div>
+    }
+    @if (saveError(); as err) {
+      <div class="alert alert-danger" role="alert">
+        <span
+          ><strong>{{ err.title }}:</strong> {{ err.message }}</span
+        >
+        @if (err.status === 409) {
+          <button type="button" class="btn btn-sm" (click)="load()">Reload latest</button>
+        }
+      </div>
+    }
+
+    <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="form-grid">
+        <div class="field">
+          <label for="name">Name</label>
+          <input id="name" class="input" formControlName="name" />
+          @if (errorFor('name'); as msg) {
+            <span class="error">{{ msg }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="lang">Default language</label>
+          <input id="lang" class="input mono" formControlName="defaultLanguage" />
+          @if (errorFor('defaultLanguage'); as msg) {
+            <span class="error">{{ msg }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="url">Channel URL</label>
+          <input
+            id="url"
+            class="input"
+            formControlName="channelUrl"
+            placeholder="https://youtube.com/@handle"
+          />
+          @if (errorFor('channelUrl'); as msg) {
+            <span class="error">{{ msg }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="ytid">YouTube channel ID</label>
+          <input
+            id="ytid"
+            class="input mono"
+            formControlName="youtubeChannelId"
+            placeholder="UC…"
+          />
+          <span class="hint">Optional — needed later for YouTube API integration</span>
+        </div>
+
+        <div class="field span-2">
+          <label for="desc">Description</label>
+          <textarea id="desc" class="textarea" formControlName="description"></textarea>
+          @if (errorFor('description'); as msg) {
+            <span class="error">{{ msg }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <span class="faint updated"
+          >Last updated {{ channel.updatedAt | date: 'MMM d, y HH:mm' }}</span
+        >
+        <button
+          type="button"
+          class="btn btn-ghost"
+          [disabled]="form.pristine || saving()"
+          (click)="load()"
+        >
+          Discard
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="form.pristine || saving()">
+          {{ saving() ? 'Saving…' : 'Save channel' }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <div class="card">
+      <app-state-panel
+        kind="empty"
+        title="No channel found"
+        message="The default channel is created by the backend's database migration."
+      />
+    </div>
+  }
+</section>

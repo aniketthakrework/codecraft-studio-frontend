@@ -1,0 +1,56 @@
+import { ProjectStatus } from '../core/api/models';
+
+const LABEL_OVERRIDES: Record<string, string> = {
+  LONG_FORM: 'Long-form (16:9)',
+  SHORT: 'Short (9:16)',
+  MIXED: 'Mixed (animation + code + diagrams)',
+};
+
+/** 'SCRIPT_REVIEW' → 'Script review'. */
+export function humanize(value: string): string {
+  if (LABEL_OVERRIDES[value]) {
+    return LABEL_OVERRIDES[value];
+  }
+  const words = value.toLowerCase().replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** 540 → '9 min', 570 → '9m 30s', 45 → '45s'. */
+export function formatDuration(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  if (minutes === 0) {
+    return `${seconds}s`;
+  }
+  return seconds === 0 ? `${minutes} min` : `${minutes}m ${String(seconds).padStart(2, '0')}s`;
+}
+
+/** Narration pace used for planning (PLAN.md: ~950–1,100 words for 8 minutes). */
+export const WORDS_PER_MINUTE = 125;
+
+export function estimateSpokenWords(totalSeconds: number): number {
+  return Math.round((totalSeconds / 60) * WORDS_PER_MINUTE);
+}
+
+export type StatusTone = 'neutral' | 'info' | 'warn' | 'success' | 'danger' | 'muted';
+
+/** Mirrors the backend ProjectStatus groupings used by the dashboard. */
+export function statusTone(status: ProjectStatus): StatusTone {
+  switch (status) {
+    case 'DRAFT':
+      return 'neutral';
+    case 'SCRIPT_REVIEW':
+    case 'VIDEO_REVIEW':
+    case 'REQUIRES_REVISION':
+      return 'warn';
+    case 'APPROVED':
+    case 'EXPORTED':
+      return 'success';
+    case 'FAILED':
+      return 'danger';
+    case 'CANCELLED':
+      return 'muted';
+    default:
+      return 'info';
+  }
+}
