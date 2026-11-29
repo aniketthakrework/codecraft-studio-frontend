@@ -545,3 +545,37 @@ export interface VisualsView {
   counts: { scenes: number; ready: number; stale: number; missing: number; placeholders: number };
   scenes: SceneVisual[];
 }
+
+// ---------- Render ----------
+
+export interface RenderCheck {
+  key: 'script' | 'scenes' | 'narration' | 'visuals' | 'ffmpeg' | 'job';
+  label: string;
+  ok: boolean;
+  detail: string | null;
+}
+
+export interface RenderedVideo {
+  assetId: string;
+  url: string;
+  subtitlesUrl: string | null;
+  /** WebVTT version for the browser's video player. */
+  subtitlesVttUrl: string | null;
+  fileSize: number;
+  durationMs: number;
+  scenes: number;
+  /** Narration or visuals changed after this render. */
+  stale: boolean;
+  renderedAt: string;
+}
+
+export interface RenderView {
+  projectId: string;
+  projectStatus: ProjectStatus;
+  activeJobId: string | null;
+  ready: boolean;
+  blockedReason: string | null;
+  checklist: RenderCheck[];
+  settings: { width: number; height: number; fps: number; subtitleTrack: boolean };
+  video: RenderedVideo | null;
+}

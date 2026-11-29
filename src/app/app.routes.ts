@@ -75,6 +75,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/projects/visuals/visual-gallery').then((m) => m.VisualGallery),
       },
+      {
+        path: 'render',
+        title: 'Render' + suffix,
+        loadComponent: () =>
+          import('./features/projects/render/render-panel').then((m) => m.RenderPanel),
+      },
     ],
   },
   {

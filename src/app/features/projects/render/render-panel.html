@@ -1,0 +1,123 @@
+@if (loading() && !view()) {
+  <div class="card"><app-state-panel kind="loading" title="Loading render…" /></div>
+} @else if (error(); as err) {
+  <div class="card">
+    <app-state-panel kind="error" [title]="err.title" [message]="err.message" (retry)="load()" />
+  </div>
+} @else if (view(); as v) {
+  <div class="toolbar">
+    <div>
+      <h2>Render</h2>
+      <span class="faint"
+        >{{ v.settings.width }}×{{ v.settings.height }} · {{ v.settings.fps }} fps · H.264 + AAC{{
+          v.settings.subtitleTrack ? ' · subtitles' : ''
+        }}</span
+      >
+    </div>
+    <div class="actions">
+      @if (canApprove()) {
+        <button type="button" class="btn" [disabled]="busy() === 'approve'" (click)="approve()">
+          ✓ Approve video
+        </button>
+      }
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="!v.ready || running() || busy() === 'render'"
+        [title]="v.blockedReason ?? ''"
+        (click)="render()"
+      >
+        ▶ {{ v.video ? 'Render again' : 'Render video' }}
+      </button>
+    </div>
+  </div>
+
+  @if (jobId(); as id) {
+    <div class="block">
+      <app-job-progress [jobId]="id" label="Rendering" (finished)="onFinished($event)" />
+      @if (jobEnded()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="dismissJob()">Dismiss</button>
+      }
+    </div>
+  }
+  @if (notice(); as msg) {
+    <div class="alert alert-success" role="status">
+      <span>{{ msg }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="notice.set(null)">Dismiss</button>
+    </div>
+  }
+  @if (actionError(); as err) {
+    <div class="alert alert-danger" role="alert">
+      <span>{{ err.message }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="actionError.set(null)">
+        Dismiss
+      </button>
+    </div>
+  }
+
+  <div class="layout">
+    <div class="main">
+      @if (v.video; as video) {
+        @if (video.stale) {
+          <div class="alert alert-warn" role="status">
+            <span
+              >Narration or visuals changed after this render. Render again to include them.</span
+            >
+          </div>
+        }
+        <video class="player" controls preload="metadata" [src]="video.url">
+          @if (video.subtitlesVttUrl) {
+            <track
+              kind="subtitles"
+              srclang="en"
+              label="English"
+              [src]="video.subtitlesVttUrl"
+              default
+            />
+          }
+        </video>
+        <div class="meta">
+          <span>{{ duration(video.durationMs) }}</span>
+          <span>{{ video.scenes }} scenes</span>
+          <span>{{ size(video.fileSize) }}</span>
+          <span class="faint">Rendered {{ video.renderedAt | date: 'MMM d, HH:mm' }}</span>
+          <span class="spacer"></span>
+          <a class="btn btn-ghost btn-sm" [href]="video.url" download>⬇ MP4</a>
+          @if (video.subtitlesUrl) {
+            <a class="btn btn-ghost btn-sm" [href]="video.subtitlesUrl" download>⬇ SRT</a>
+          }
+        </div>
+      } @else {
+        <div class="card empty">
+          <app-state-panel
+            kind="empty"
+            title="No video yet"
+            message="When every item on the checklist is ready, render the scenes into one MP4 with subtitles."
+          />
+        </div>
+      }
+    </div>
+
+    <aside class="card checklist">
+      <h3>Ready to render?</h3>
+      <ul>
+        @for (c of v.checklist; track c.key) {
+          <li [class.ok]="c.ok">
+            <span class="mark" aria-hidden="true">{{ c.ok ? '✓' : '○' }}</span>
+            <div>
+              <span>{{ c.label }}</span>
+              @if (!c.ok && c.detail) {
+                <small>
+                  {{ c.detail }}
+                  @if (fixLinks[c.key]; as link) {
+                    · <a [routerLink]="link">Fix</a>
+                  }
+                </small>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </aside>
+  </div>
+}

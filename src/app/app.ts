@@ -21,5 +21,5 @@ export class App {
   ];
 
   /** Roadmap modules from PLAN.md, shown so the studio layout is visible early. */
-  protected readonly upcoming = ['Media Library', 'Render Center'];
+  protected readonly upcoming = ['Media Library', 'Export'];
 }

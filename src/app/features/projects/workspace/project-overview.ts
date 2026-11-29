@@ -155,10 +155,31 @@ export class ProjectOverview {
           link: '../scenes',
           action: 'Plan scenes',
         };
+      case 'RENDERING':
+        return {
+          title: 'Rendering the video',
+          text: 'FFmpeg is assembling the scenes. Follow progress on the Render tab.',
+          link: '../render',
+          action: 'View progress',
+        };
+      case 'VIDEO_REVIEW':
+        return {
+          title: 'Review the video',
+          text: 'Watch the render with subtitles, fix any scene, then approve it.',
+          link: '../render',
+          action: 'Watch video',
+        };
+      case 'APPROVED':
+        return {
+          title: 'Video approved',
+          text: 'Export packaging and YouTube metadata come in the next slice.',
+          link: '../render',
+          action: 'Watch video',
+        };
       default:
         return {
           title: 'More stages coming',
-          text: 'Scenes, narration and rendering arrive in upcoming milestones.',
+          text: 'Export and YouTube metadata arrive in the next milestone.',
         };
     }
   });
