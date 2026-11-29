@@ -63,6 +63,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/projects/scenes/scene-board').then((m) => m.SceneBoard),
       },
+      {
+        path: 'narration',
+        title: 'Narration' + suffix,
+        loadComponent: () =>
+          import('./features/projects/narration/narration-panel').then((m) => m.NarrationPanel),
+      },
     ],
   },
   {

@@ -25,7 +25,7 @@ The backend (`codecraft-studio-backend`) must be running for live data.
   jobs) and pure helpers (`format.ts`)
 - `features/<feature>/` — routed pages: `dashboard`, `topics` (explorer + card/generator/form children),
   `projects/project-list`, `projects/project-form`, `projects/workspace` (header + tabs; `ProjectContext` shares
-  the project with child tabs), `projects/research`, `projects/script`, `projects/scenes`, `channel-settings`
+  the project with child tabs), `projects/research`, `projects/script`, `projects/scenes`, `projects/narration`, `channel-settings`
 - Workspace tabs are child routes of `projects/:id`; `paramsInheritanceStrategy: 'always'` gives each tab the
   `:id` input. New stages (media, render) are added as further child routes.
 - File naming follows the current Angular style guide: `dashboard.ts` / `dashboard.html` / `dashboard.scss`,
@@ -45,3 +45,4 @@ The backend (`codecraft-studio-backend`) must be running for live data.
 
 ## Rules
 - Never put API keys or secrets in frontend code — AI providers are called only by the backend.
+- Media plays from backend URLs (`/api/v1/assets/{id}/content`, proxied in dev); never reference workspace paths.

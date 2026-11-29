@@ -435,3 +435,76 @@ export interface UpdateSceneRequest {
   codeLanguage: string | null;
   requiredAssets: string[];
 }
+
+// ---------- Narration ----------
+
+export interface VoiceSettings {
+  stability: number;
+  similarityBoost: number;
+  style: number;
+  speed: number;
+  speakerBoost: boolean;
+}
+
+export interface VoiceProfile {
+  id: string;
+  name: string;
+  voiceId: string | null;
+  modelId: string | null;
+  settings: VoiceSettings;
+  isDefault: boolean;
+  version: number;
+}
+
+export interface VoiceProfileRequest {
+  name: string;
+  voiceId: string | null;
+  modelId: string | null;
+  settings: VoiceSettings;
+  makeDefault: boolean;
+  version?: number;
+}
+
+export interface SceneAudioFile {
+  assetId: string;
+  url: string;
+  mimeType: string;
+  fileSize: number;
+  durationMs: number | null;
+  provider: string;
+  voiceProfileId: string | null;
+  voiceProfileName: string | null;
+  /** Narration or voice changed since this file was made. */
+  stale: boolean;
+  createdAt: string;
+}
+
+export interface SceneAudio {
+  sceneId: string;
+  sequenceNumber: number;
+  title: string;
+  wordCount: number;
+  estimatedSeconds: number;
+  audio: SceneAudioFile | null;
+}
+
+export interface NarrationView {
+  projectId: string;
+  projectStatus: ProjectStatus;
+  activeJobId: string | null;
+  provider: string;
+  model: string;
+  providerFree: boolean;
+  blockedReason: string | null;
+  profiles: VoiceProfile[];
+  counts: { scenes: number; ready: number; stale: number; missing: number };
+  totalDurationMs: number;
+  estimatedSeconds: number;
+  scenes: SceneAudio[];
+}
+
+export interface GenerateNarrationRequest {
+  voiceProfileId?: string | null;
+  sceneIds?: string[] | null;
+  force?: boolean;
+}

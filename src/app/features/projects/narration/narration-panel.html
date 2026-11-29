@@ -1,0 +1,221 @@
+@if (loading() && !view()) {
+  <div class="card"><app-state-panel kind="loading" title="Loading narration…" /></div>
+} @else if (error(); as err) {
+  <div class="card">
+    <app-state-panel kind="error" [title]="err.title" [message]="err.message" (retry)="load()" />
+  </div>
+} @else if (view(); as v) {
+  <div class="toolbar">
+    <div>
+      <h2>Narration</h2>
+      <span class="faint">{{ v.provider }} · {{ v.model }}</span>
+    </div>
+    <div class="actions">
+      <select class="input" [formControl]="profileControl" aria-label="Voice profile">
+        @for (p of v.profiles; track p.id) {
+          <option [value]="p.id">{{ p.name }}{{ p.isDefault ? ' (default)' : '' }}</option>
+        }
+      </select>
+      <button
+        type="button"
+        class="btn"
+        [disabled]="!canGenerate() || !v.counts.scenes"
+        (click)="generate(true)"
+      >
+        ↻ Regenerate all
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="!canGenerate() || !todo() || busy() === 'job'"
+        [title]="v.blockedReason ?? ''"
+        (click)="generate(false)"
+      >
+        ✦ Narrate {{ todo() ? todo() + ' scene' + (todo() === 1 ? '' : 's') : 'scenes' }}
+      </button>
+    </div>
+  </div>
+
+  @if (v.providerFree) {
+    <div class="alert alert-info" role="note">
+      <span
+        >Offline placeholder voice: soft tones paced like speech, so timing and playback can be
+        checked for free. Set <code>VOICE_PROVIDER=elevenlabs</code> with an API key for real
+        narration.</span
+      >
+    </div>
+  }
+
+  @if (v.blockedReason && !running()) {
+    <div class="card">
+      <app-state-panel
+        kind="empty"
+        title="Narration not available yet"
+        [message]="v.blockedReason"
+      />
+      <a routerLink="../scenes" class="btn btn-sm center">Go to Scenes</a>
+    </div>
+  }
+
+  @if (jobId(); as id) {
+    <div class="block">
+      <app-job-progress [jobId]="id" label="Narrating" (finished)="onFinished($event)" />
+      @if (jobEnded()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="dismissJob()">Dismiss</button>
+      }
+    </div>
+  }
+  @if (notice(); as msg) {
+    <div class="alert alert-success" role="status">
+      <span>{{ msg }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="notice.set(null)">Dismiss</button>
+    </div>
+  }
+  @if (actionError(); as err) {
+    <div class="alert alert-danger" role="alert">
+      <span>{{ err.message }}</span>
+      @if (err.status === 409) {
+        <button type="button" class="btn btn-sm" (click)="actionError.set(null); load()">
+          Reload latest
+        </button>
+      }
+      <button type="button" class="btn btn-ghost btn-sm" (click)="actionError.set(null)">
+        Dismiss
+      </button>
+    </div>
+  }
+
+  @if (v.counts.scenes) {
+    <div class="stats">
+      <span
+        ><b>{{ v.counts.ready }}</b> ready</span
+      >
+      <span [class.warn]="v.counts.stale">{{ v.counts.stale }} out of date</span>
+      <span>{{ v.counts.missing }} missing</span>
+      <span
+        >Audio {{ seconds(v.totalDurationMs) }} · estimated
+        {{ formatDuration(v.estimatedSeconds) }}</span
+      >
+    </div>
+
+    <ol class="rows">
+      @for (s of v.scenes; track s.sceneId) {
+        <li class="row" [class.stale]="s.audio?.stale" [class.missing]="!s.audio">
+          <span class="n mono">{{ s.sequenceNumber }}</span>
+          <div class="title">
+            <strong>{{ s.title }}</strong>
+            <span class="faint"
+              >{{ s.wordCount }} words · est. {{ formatDuration(s.estimatedSeconds) }}</span
+            >
+          </div>
+          @if (s.audio; as a) {
+            <audio
+              controls
+              preload="none"
+              [src]="a.url"
+              [attr.aria-label]="'Narration of scene ' + s.sequenceNumber"
+            ></audio>
+            <span class="meta">
+              {{ seconds(a.durationMs) }}
+              @if (a.stale) {
+                <em class="badge-stale">Out of date</em>
+              } @else {
+                <span class="faint">{{ a.voiceProfileName }}</span>
+              }
+            </span>
+          } @else {
+            <span class="none faint">No audio yet</span>
+            <span></span>
+          }
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            [disabled]="!canGenerate()"
+            (click)="regenerate(s)"
+          >
+            ↻ {{ s.audio ? 'Redo' : 'Narrate' }}
+          </button>
+        </li>
+      }
+    </ol>
+  }
+
+  <div class="card profiles">
+    <button type="button" class="link-btn" (click)="showProfiles.set(!showProfiles())">
+      {{ showProfiles() ? '▾' : '▸' }} Voice profiles ({{ v.profiles.length }})
+    </button>
+    @if (showProfiles()) {
+      <ul class="profile-list">
+        @for (p of v.profiles; track p.id) {
+          <li>
+            <strong>{{ p.name }}</strong>
+            @if (p.isDefault) {
+              <span class="tag">Default</span>
+            }
+            <span class="faint mono">{{ p.voiceId || 'configured default voice' }}</span>
+            <span class="faint"
+              >speed {{ p.settings.speed | number: '1.1-2' }} · stability
+              {{ p.settings.stability | number: '1.1-2' }}</span
+            >
+            <span class="spacer"></span>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="editProfile(p)">
+              Edit
+            </button>
+            @if (!p.isDefault) {
+              <button type="button" class="btn btn-ghost btn-sm" (click)="deleteProfile(p)">
+                Delete
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      @if (editingProfile()) {
+        <form class="profile-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+          <label>Name <input class="input" formControlName="name" /></label>
+          <label
+            >Voice id <span class="faint">(ElevenLabs; blank = ELEVENLABS_VOICE_ID)</span>
+            <input class="input mono" formControlName="voiceId"
+          /></label>
+          <label
+            >Model <span class="faint">(blank = provider default)</span>
+            <input class="input mono" formControlName="modelId"
+          /></label>
+          <div class="sliders">
+            <label
+              >Stability {{ profileForm.controls.stability.value | number: '1.2-2' }}
+              <input type="range" min="0" max="1" step="0.05" formControlName="stability"
+            /></label>
+            <label
+              >Similarity {{ profileForm.controls.similarityBoost.value | number: '1.2-2' }}
+              <input type="range" min="0" max="1" step="0.05" formControlName="similarityBoost"
+            /></label>
+            <label
+              >Style {{ profileForm.controls.style.value | number: '1.2-2' }}
+              <input type="range" min="0" max="1" step="0.05" formControlName="style"
+            /></label>
+            <label
+              >Speed {{ profileForm.controls.speed.value | number: '1.2-2' }}
+              <input type="range" min="0.7" max="1.2" step="0.05" formControlName="speed"
+            /></label>
+          </div>
+          <label class="check"
+            ><input type="checkbox" formControlName="speakerBoost" /> Speaker boost</label
+          >
+          <label class="check"
+            ><input type="checkbox" formControlName="makeDefault" /> Default profile</label
+          >
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-sm" [disabled]="busy() === 'profile'">
+              Save profile
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="editingProfile.set(null)">
+              Cancel
+            </button>
+          </div>
+        </form>
+      } @else {
+        <button type="button" class="btn btn-sm" (click)="editProfile(null)">+ New profile</button>
+      }
+    }
+  </div>
+}
