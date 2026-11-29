@@ -1,0 +1,158 @@
+@if (loading() && !view()) {
+  <div class="card"><app-state-panel kind="loading" title="Loading visuals…" /></div>
+} @else if (error(); as err) {
+  <div class="card">
+    <app-state-panel kind="error" [title]="err.title" [message]="err.message" (retry)="load()" />
+  </div>
+} @else if (view(); as v) {
+  <div class="toolbar">
+    <div>
+      <h2>Visuals</h2>
+      <span class="faint">1920×1080 frames · illustrations by {{ v.imageProvider }}</span>
+    </div>
+    <div class="actions">
+      <button
+        type="button"
+        class="btn"
+        [disabled]="!canGenerate() || !v.counts.scenes"
+        (click)="generate(true)"
+      >
+        ↻ Redraw all
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="!canGenerate() || !todo() || busy()"
+        [title]="v.blockedReason ?? ''"
+        (click)="generate(false)"
+      >
+        ✦ Draw {{ todo() ? todo() + ' scene' + (todo() === 1 ? '' : 's') : 'scenes' }}
+      </button>
+    </div>
+  </div>
+
+  @if (v.blockedReason && !running()) {
+    <div class="card">
+      <app-state-panel kind="empty" title="Visuals not available yet" [message]="v.blockedReason" />
+      <a routerLink="../scenes" class="btn btn-sm center">Go to Scenes</a>
+    </div>
+  }
+
+  @if (jobId(); as id) {
+    <div class="block">
+      <app-job-progress [jobId]="id" label="Drawing" (finished)="onFinished($event)" />
+      @if (jobEnded()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="dismissJob()">Dismiss</button>
+      }
+    </div>
+  }
+  @if (notice(); as msg) {
+    <div class="alert alert-success" role="status">
+      <span>{{ msg }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="notice.set(null)">Dismiss</button>
+    </div>
+  }
+  @if (actionError(); as err) {
+    <div class="alert alert-danger" role="alert">
+      <span>{{ err.message }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="actionError.set(null)">
+        Dismiss
+      </button>
+    </div>
+  }
+
+  @if (v.counts.scenes) {
+    <div class="stats">
+      <span
+        ><b>{{ v.counts.ready }}</b> ready</span
+      >
+      <span [class.warn]="v.counts.stale">{{ v.counts.stale }} out of date</span>
+      <span>{{ v.counts.missing }} not drawn</span>
+      <span>{{ v.counts.placeholders }} placeholder(s)</span>
+    </div>
+  }
+
+  @if (open(); as s) {
+    <div
+      class="card viewer"
+      role="dialog"
+      [attr.aria-label]="'Scene ' + s.sequenceNumber + ' visual'"
+    >
+      <div class="viewer-head">
+        <strong>{{ s.sequenceNumber }}. {{ s.title }}</strong>
+        <span class="kind" [attr.data-kind]="s.kind">{{ kindLabel(s.kind) }}</span>
+        <span class="spacer"></span>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          (click)="step(-1)"
+          aria-label="Previous scene"
+        >
+          ←
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          (click)="step(1)"
+          aria-label="Next scene"
+        >
+          →
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="openId.set(null)">Close</button>
+      </div>
+      @if (s.frames[frameIndex()]; as f) {
+        <img class="large" [src]="f.url" [alt]="f.caption ?? s.title" />
+        <p class="caption">{{ f.caption }}</p>
+      }
+      @if (s.frames.length > 1) {
+        <div class="frames">
+          @for (f of s.frames; track f.assetId; let i = $index) {
+            <button type="button" [class.on]="i === frameIndex()" (click)="frameIndex.set(i)">
+              <img [src]="f.url" [alt]="'Frame ' + (i + 1)" />
+              <span>{{ (f.atFraction * 100).toFixed(0) }}%</span>
+            </button>
+          }
+        </div>
+      }
+      <p class="faint prompt">{{ s.visualPrompt }}</p>
+    </div>
+  }
+
+  <ol class="grid">
+    @for (s of v.scenes; track s.sceneId) {
+      <li class="tile" [class.stale]="s.stale" [class.placeholder]="s.placeholder">
+        @if (s.frames.length) {
+          <button type="button" class="thumb" (click)="show(s)">
+            <img [src]="s.frames[0].url" [alt]="s.frames[0].caption ?? s.title" loading="lazy" />
+            @if (s.frames.length > 1) {
+              <span class="count">{{ s.frames.length }} frames</span>
+            }
+          </button>
+        } @else {
+          <div class="thumb empty">{{ typeLabel(s.visualType) }}</div>
+        }
+        <div class="tile-body">
+          <div class="tile-title">
+            <span class="n mono">{{ s.sequenceNumber }}</span>
+            <strong>{{ s.title }}</strong>
+          </div>
+          <div class="tile-meta">
+            <span class="kind" [attr.data-kind]="s.kind">{{ kindLabel(s.kind) }}</span>
+            @if (s.stale) {
+              <em class="warn">Out of date</em>
+            }
+            <span class="spacer"></span>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              [disabled]="!canGenerate()"
+              (click)="regenerate(s)"
+            >
+              ↻ {{ s.frames.length ? 'Redraw' : 'Draw' }}
+            </button>
+          </div>
+        </div>
+      </li>
+    }
+  </ol>
+}

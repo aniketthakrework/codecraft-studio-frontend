@@ -69,6 +69,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/projects/narration/narration-panel').then((m) => m.NarrationPanel),
       },
+      {
+        path: 'visuals',
+        title: 'Visuals' + suffix,
+        loadComponent: () =>
+          import('./features/projects/visuals/visual-gallery').then((m) => m.VisualGallery),
+      },
     ],
   },
   {

@@ -508,3 +508,40 @@ export interface GenerateNarrationRequest {
   sceneIds?: string[] | null;
   force?: boolean;
 }
+
+// ---------- Visuals ----------
+
+export type VisualKind = 'CODE_CARD' | 'AI_DIAGRAM' | 'AI_ANIMATION' | 'AI_IMAGE' | 'PLACEHOLDER';
+
+export interface VisualFrame {
+  assetId: string;
+  url: string;
+  partIndex: number;
+  /** When the frame appears, as a fraction of the scene. */
+  atFraction: number;
+  caption: string | null;
+}
+
+export interface SceneVisual {
+  sceneId: string;
+  sequenceNumber: number;
+  title: string;
+  visualType: VisualType;
+  visualPrompt: string;
+  kind: VisualKind | null;
+  placeholder: boolean;
+  stale: boolean;
+  generatedAt: string | null;
+  frames: VisualFrame[];
+}
+
+export interface VisualsView {
+  projectId: string;
+  projectStatus: ProjectStatus;
+  activeJobId: string | null;
+  imageProvider: string;
+  imageProviderFree: boolean;
+  blockedReason: string | null;
+  counts: { scenes: number; ready: number; stale: number; missing: number; placeholders: number };
+  scenes: SceneVisual[];
+}
