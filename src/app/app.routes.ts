@@ -33,7 +33,7 @@ export const routes: Routes = [
       import('./features/projects/project-form/project-form').then((m) => m.ProjectForm),
   },
   {
-    // Project workspace: header + tabs. The Scenes tab joins in a later slice.
+    // Project workspace: header + one tab per production stage.
     path: 'projects/:id',
     loadComponent: () =>
       import('./features/projects/workspace/project-workspace').then((m) => m.ProjectWorkspace),
@@ -56,6 +56,12 @@ export const routes: Routes = [
         title: 'Script' + suffix,
         loadComponent: () =>
           import('./features/projects/script/script-editor').then((m) => m.ScriptEditor),
+      },
+      {
+        path: 'scenes',
+        title: 'Scenes' + suffix,
+        loadComponent: () =>
+          import('./features/projects/scenes/scene-board').then((m) => m.SceneBoard),
       },
     ],
   },

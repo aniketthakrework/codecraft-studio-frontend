@@ -1,0 +1,277 @@
+:host {
+  --t-presenter: #c084fc;
+  --t-animation: var(--accent);
+  --t-diagram: var(--info);
+  --t-code: var(--success);
+  --t-image: var(--warn);
+  --t-clip: #f472b6;
+}
+
+[data-type='PRESENTER'] {
+  --t: var(--t-presenter);
+}
+[data-type='ANIMATION'] {
+  --t: var(--t-animation);
+}
+[data-type='DIAGRAM'] {
+  --t: var(--t-diagram);
+}
+[data-type='CODE_DEMO'] {
+  --t: var(--t-code);
+}
+[data-type='IMAGE'] {
+  --t: var(--t-image);
+}
+[data-type='VIDEO_CLIP'] {
+  --t: var(--t-clip);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  span {
+    font-size: 12px;
+  }
+}
+
+.row,
+.replan,
+.edit-row {
+  display: flex;
+  gap: 8px;
+}
+
+.prompt,
+.edit {
+  display: grid;
+  gap: 10px;
+}
+
+.prompt {
+  margin-bottom: 16px;
+
+  h3,
+  p {
+    margin: 0;
+  }
+}
+
+.center {
+  display: table;
+  margin: 0 auto;
+}
+
+.block {
+  margin-bottom: 16px;
+}
+
+.alert-warn {
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+
+  b {
+    color: var(--text);
+  }
+
+  [data-tone='short'],
+  [data-tone='long'] {
+    color: var(--warn);
+  }
+}
+
+.legend::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 2px;
+  background: var(--t);
+}
+
+.timeline {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 18px;
+}
+
+.seg {
+  flex-basis: 0;
+  min-width: 18px;
+  height: 28px;
+  border: none;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--t) 55%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+
+  &.on,
+  &:hover {
+    background: var(--t);
+  }
+}
+
+.scenes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.scene {
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--t);
+  scroll-margin-top: 16px;
+
+  &.on {
+    box-shadow: 0 0 0 1px var(--t);
+  }
+}
+
+.scene-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.n {
+  color: var(--text-faint);
+}
+
+.type {
+  padding: 1px 8px;
+  border-radius: 999px;
+  color: var(--t);
+  background: color-mix(in srgb, var(--t) 14%, transparent);
+  font-size: 12px;
+}
+
+.tag {
+  font-size: 11px;
+  color: var(--text-faint);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.icon {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.warning {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--warn);
+}
+
+.replan {
+  margin-top: 10px;
+
+  .input {
+    flex: 1;
+  }
+}
+
+.narration {
+  margin: 10px 0;
+  line-height: 1.6;
+}
+
+.visual {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2, rgb(255 255 255 / 3%));
+  font-size: 13px;
+
+  p {
+    margin: 4px 0 0;
+    color: var(--text-muted);
+  }
+}
+
+.label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+}
+
+.code {
+  margin: 8px 0 0;
+  padding: 10px;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 30%);
+  font-size: 12px;
+}
+
+.assets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.asset {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.edit {
+  margin-top: 10px;
+
+  label {
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .edit-row .input:first-child {
+    flex: 1;
+  }
+}
+
+.type-select {
+  width: 160px;
+}
+
+.lang {
+  width: 200px;
+}

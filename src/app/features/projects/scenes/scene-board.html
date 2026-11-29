@@ -1,0 +1,291 @@
+@if (loading() && !view()) {
+  <div class="card"><app-state-panel kind="loading" title="Loading scenes…" /></div>
+} @else if (error(); as err) {
+  <div class="card">
+    <app-state-panel kind="error" [title]="err.title" [message]="err.message" (retry)="load()" />
+  </div>
+} @else if (view(); as v) {
+  <div class="toolbar">
+    <div>
+      <h2>Scenes</h2>
+      @if (v.scenes.length) {
+        <span class="faint">Planned from script version {{ v.scenesFromVersion }}</span>
+      } @else {
+        <span class="faint">Planned from the approved script; narration is never changed.</span>
+      }
+    </div>
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="!canPlan()"
+      [title]="v.blockedReason ?? ''"
+      (click)="togglePrompt('all')"
+    >
+      {{ v.scenes.length ? '↻ Re-plan all' : '✦ Plan scenes' }}
+    </button>
+  </div>
+
+  @if (v.stale) {
+    <div class="alert alert-warn" role="status">
+      <span
+        >The script changed since these scenes were planned (now version {{ v.scriptVersion
+        }}{{ v.scriptApproved ? '' : ', not yet approved' }}).
+        {{ v.scriptApproved ? 'Re-plan to match it.' : 'Approve it, then re-plan.' }}</span
+      >
+      <a routerLink="../script" class="btn btn-sm">Open script</a>
+    </div>
+  }
+  @if (v.blockedReason && !v.scenes.length && !running()) {
+    <div class="card">
+      <app-state-panel kind="empty" title="No scenes yet" [message]="v.blockedReason" />
+      <a routerLink="../script" class="btn btn-sm center">Go to Script</a>
+    </div>
+  }
+
+  @if (prompting() === 'all') {
+    <div class="card prompt">
+      <h3>{{ v.scenes.length ? 'Re-plan every scene' : 'Plan scenes' }}</h3>
+      <p class="muted">
+        The AI splits the approved script ({{ v.scriptWordCount }} words) into scenes and decides
+        what is on screen for each.
+        @if (v.scenes.length) {
+          This replaces the current scenes.
+        }
+      </p>
+      <textarea
+        class="textarea"
+        rows="2"
+        [formControl]="instructions"
+        placeholder="Optional instructions, e.g. “more code demos, presenter only at the start”"
+        aria-label="Instructions for the AI"
+      ></textarea>
+      <div class="row">
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          [disabled]="!canPlan() || busy() === 'job'"
+          (click)="plan()"
+        >
+          ✦ Plan scenes
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="prompting.set(null)">
+          Cancel
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (jobId(); as id) {
+    <div class="block">
+      <app-job-progress [jobId]="id" label="Planning" (finished)="onFinished($event)" />
+      @if (jobEnded()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="dismissJob()">Dismiss</button>
+      }
+    </div>
+  }
+  @if (notice(); as msg) {
+    <div class="alert alert-success" role="status">
+      <span>{{ msg }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="notice.set(null)">Dismiss</button>
+    </div>
+  }
+  @if (actionError(); as err) {
+    <div class="alert alert-danger" role="alert">
+      <span>{{ err.message }}</span>
+      @if (err.status === 409) {
+        <button type="button" class="btn btn-sm" (click)="actionError.set(null); load()">
+          Reload latest
+        </button>
+      }
+      <button type="button" class="btn btn-ghost btn-sm" (click)="actionError.set(null)">
+        Dismiss
+      </button>
+    </div>
+  }
+
+  @if (v.scenes.length) {
+    <div class="stats">
+      <span [attr.data-tone]="lengthTone()"
+        ><b>{{ formatDuration(v.totalSeconds) }}</b> of {{ formatDuration(v.targetSeconds) }}</span
+      >
+      <span>{{ v.scenes.length }} scenes</span>
+      <span>{{ v.sceneWordCount }} / {{ v.scriptWordCount }} script words</span>
+      @for (t of typeCounts(); track t.type) {
+        <span class="legend" [attr.data-type]="t.type"
+          >{{ visualLabel(t.type) }} {{ t.count }}</span
+        >
+      }
+    </div>
+
+    <div class="timeline" role="list" aria-label="Scene timeline">
+      @for (s of v.scenes; track s.id) {
+        <button
+          type="button"
+          role="listitem"
+          class="seg"
+          [attr.data-type]="s.visualType"
+          [class.on]="selectedId() === s.id"
+          [style.flex-grow]="share(s)"
+          [title]="s.sequenceNumber + '. ' + s.title + ' — ' + formatDuration(s.durationSeconds)"
+          (click)="select(s)"
+        >
+          {{ s.sequenceNumber }}
+        </button>
+      }
+    </div>
+
+    <ol class="scenes">
+      @for (s of v.scenes; track s.id; let i = $index; let last = $last) {
+        <li
+          class="card scene"
+          [id]="'scene-' + s.id"
+          [attr.data-type]="s.visualType"
+          [class.on]="selectedId() === s.id"
+        >
+          <div class="scene-head">
+            <span class="n mono">{{ s.sequenceNumber }}</span>
+            <strong>{{ s.title }}</strong>
+            <span class="type">{{ visualLabel(s.visualType) }}</span>
+            <span class="faint"
+              >{{ formatDuration(s.durationSeconds) }} · {{ s.wordCount }} words</span
+            >
+            @if (s.edited) {
+              <span class="tag">Edited</span>
+            }
+            <span class="spacer"></span>
+            @if (editingId() !== s.id) {
+              <button
+                type="button"
+                class="icon"
+                [disabled]="i === 0 || !!busy()"
+                (click)="move(i, -1)"
+                aria-label="Move up"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                class="icon"
+                [disabled]="last || !!busy()"
+                (click)="move(i, 1)"
+                aria-label="Move down"
+              >
+                ↓
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="edit(s)">Edit</button>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                [disabled]="running()"
+                (click)="togglePrompt(s.id)"
+              >
+                ↻ Re-plan visual
+              </button>
+              <button
+                type="button"
+                class="icon"
+                [disabled]="busy() === s.id"
+                (click)="remove(s)"
+                aria-label="Delete scene"
+              >
+                ✕
+              </button>
+            }
+          </div>
+
+          @for (w of s.warnings; track w) {
+            <p class="warning">⚠ {{ w }}</p>
+          }
+
+          @if (prompting() === s.id) {
+            <div class="replan">
+              <input
+                class="input"
+                [formControl]="instructions"
+                placeholder="What should change? e.g. “show it as an animation” (optional)"
+                aria-label="Re-plan instructions"
+                (keydown.enter)="$event.preventDefault(); replan(s)"
+              />
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                [disabled]="busy() === 'job'"
+                (click)="replan(s)"
+              >
+                Re-plan
+              </button>
+            </div>
+          }
+
+          @if (editingId() === s.id) {
+            <form class="edit" [formGroup]="editForm" (ngSubmit)="save(s)" novalidate>
+              <div class="edit-row">
+                <input class="input" formControlName="title" aria-label="Scene title" />
+                <select
+                  class="input type-select"
+                  formControlName="visualType"
+                  aria-label="Visual type"
+                >
+                  @for (t of visualTypes; track t) {
+                    <option [value]="t">{{ visualLabel(t) }}</option>
+                  }
+                </select>
+              </div>
+              <label>
+                Narration
+                <span class="faint"
+                  >{{ editWords() }} words · ≈ {{ formatDuration(editSeconds()) }}</span
+                >
+                <textarea class="textarea" rows="4" formControlName="narration"></textarea>
+              </label>
+              <label>
+                On screen
+                <textarea class="textarea" rows="3" formControlName="visualPrompt"></textarea>
+              </label>
+              @if (showCode()) {
+                <label>
+                  Code
+                  <textarea class="textarea mono" rows="6" formControlName="codeSnippet"></textarea>
+                </label>
+                <input
+                  class="input lang"
+                  formControlName="codeLanguage"
+                  placeholder="Language, e.g. java"
+                  aria-label="Code language"
+                />
+              }
+              <label>
+                Required assets <span class="faint">(one per line)</span>
+                <textarea class="textarea" rows="2" formControlName="requiredAssets"></textarea>
+              </label>
+              <div class="row">
+                <button type="submit" class="btn btn-primary btn-sm" [disabled]="busy() === s.id">
+                  Save scene
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" (click)="editingId.set(null)">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          } @else {
+            <p class="narration">{{ s.narration }}</p>
+            <div class="visual">
+              <span class="label">On screen</span>
+              <p>{{ s.visualPrompt }}</p>
+              @if (s.codeSnippet) {
+                <pre class="code"><code>{{ s.codeSnippet }}</code></pre>
+              }
+              @if (s.requiredAssets.length) {
+                <div class="assets">
+                  @for (a of s.requiredAssets; track a) {
+                    <span class="asset">{{ a }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ol>
+  }
+}

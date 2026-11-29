@@ -150,10 +150,10 @@ export class ProjectOverview {
         };
       case 'SCRIPT_APPROVED':
         return {
-          title: 'Script approved',
-          text: 'Scene breakdown, narration and visuals come in the next slices.',
-          link: '../script',
-          action: 'View script',
+          title: 'Plan the scenes',
+          text: 'Split the approved script into scenes and decide what is on screen for each.',
+          link: '../scenes',
+          action: 'Plan scenes',
         };
       default:
         return {

@@ -372,3 +372,66 @@ export interface UpdateScriptRequest {
   sections: Pick<ScriptSection, 'kind' | 'heading' | 'narration' | 'factIds'>[];
   changeNote?: string | null;
 }
+
+// ---------- Scenes ----------
+
+export type VisualType =
+  'PRESENTER' | 'ANIMATION' | 'DIAGRAM' | 'CODE_DEMO' | 'IMAGE' | 'VIDEO_CLIP';
+export const VISUAL_TYPES: VisualType[] = [
+  'PRESENTER',
+  'ANIMATION',
+  'DIAGRAM',
+  'CODE_DEMO',
+  'IMAGE',
+  'VIDEO_CLIP',
+];
+export type SceneStatus = 'PLANNED';
+
+export interface Scene {
+  id: string;
+  sequenceNumber: number;
+  /** 0-based script section the narration came from. */
+  sectionIndex: number | null;
+  title: string;
+  narration: string;
+  wordCount: number;
+  durationSeconds: number;
+  visualType: VisualType;
+  visualPrompt: string;
+  codeSnippet: string | null;
+  codeLanguage: string | null;
+  requiredAssets: string[];
+  status: SceneStatus;
+  edited: boolean;
+  warnings: string[];
+  version: number;
+}
+
+export interface ScenesView {
+  projectId: string;
+  projectStatus: ProjectStatus;
+  activeJobId: string | null;
+  scriptVersion: number | null;
+  scriptApproved: boolean;
+  scriptWordCount: number;
+  scenesFromVersion: number | null;
+  /** The script has a newer version than the scenes were planned from. */
+  stale: boolean;
+  /** Why scenes cannot be (re)planned now; null when they can. */
+  blockedReason: string | null;
+  targetSeconds: number;
+  totalSeconds: number;
+  sceneWordCount: number;
+  scenes: Scene[];
+}
+
+export interface UpdateSceneRequest {
+  version: number;
+  title: string;
+  narration: string;
+  visualType: VisualType;
+  visualPrompt: string;
+  codeSnippet: string | null;
+  codeLanguage: string | null;
+  requiredAssets: string[];
+}
