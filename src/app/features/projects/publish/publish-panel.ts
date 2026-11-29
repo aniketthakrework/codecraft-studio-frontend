@@ -1,15 +1,17 @@
 import { DatePipe } from '@angular/common';
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiError, toApiError } from '../../../core/api/api-error';
 import { ThumbnailView } from '../../../core/api/models';
 import { PublishingApi } from '../../../core/api/publishing-api';
 import { StatePanel } from '../../../shared/state-panel';
+import { ExportCard } from './export-card';
+import { MetadataCard } from './metadata-card';
 
-/** Publish tab: the YouTube thumbnail (metadata and the export package join here next). */
+/** Publish tab: thumbnail, YouTube details and the export package for a manual upload. */
 @Component({
   selector: 'app-publish-panel',
-  imports: [ReactiveFormsModule, DatePipe, StatePanel],
+  imports: [ReactiveFormsModule, DatePipe, StatePanel, MetadataCard, ExportCard],
   templateUrl: './publish-panel.html',
   styleUrl: './publish-panel.scss',
 })
@@ -18,6 +20,7 @@ export class PublishPanel {
   readonly id = input.required<string>();
 
   private readonly api = inject(PublishingApi);
+  private readonly exportCard = viewChild(ExportCard);
 
   protected readonly view = signal<ThumbnailView | null>(null);
   protected readonly loading = signal(true);
@@ -57,6 +60,7 @@ export class PublishPanel {
       next: (view) => {
         this.busy.set(false);
         this.apply(view);
+        this.exportCard()?.load(); // the thumbnail is on the export checklist
       },
       error: (err: unknown) => {
         this.busy.set(false);

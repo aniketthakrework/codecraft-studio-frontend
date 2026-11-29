@@ -1,9 +1,17 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { API_BASE, Music, ThumbnailView } from './models';
+import {
+  API_BASE,
+  ExportView,
+  Job,
+  MetadataView,
+  Music,
+  ThumbnailView,
+  UpdateMetadataRequest,
+} from './models';
 
-/** Background music and thumbnail of a project. */
+/** Background music, thumbnail, YouTube metadata and export package of a project. */
 @Injectable({ providedIn: 'root' })
 export class PublishingApi {
   private readonly http = inject(HttpClient);
@@ -48,6 +56,32 @@ export class PublishingApi {
     return this.http.post<ThumbnailView>(`${this.url(projectId)}/thumbnail`, {
       text,
       frameAssetId,
+    });
+  }
+
+  metadata(projectId: string): Observable<MetadataView> {
+    return this.http.get<MetadataView>(`${this.url(projectId)}/metadata`);
+  }
+
+  /** Writes the YouTube metadata with AI; poll the job. */
+  generateMetadata(projectId: string, idempotencyKey: string): Observable<Job> {
+    return this.http.post<Job>(`${this.url(projectId)}/metadata/generate`, null, {
+      headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }),
+    });
+  }
+
+  updateMetadata(projectId: string, request: UpdateMetadataRequest): Observable<MetadataView> {
+    return this.http.put<MetadataView>(`${this.url(projectId)}/metadata`, request);
+  }
+
+  exportInfo(projectId: string): Observable<ExportView> {
+    return this.http.get<ExportView>(`${this.url(projectId)}/export`);
+  }
+
+  /** Builds the export package; poll the job. */
+  createExport(projectId: string, idempotencyKey: string): Observable<Job> {
+    return this.http.post<Job>(`${this.url(projectId)}/export`, null, {
+      headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }),
     });
   }
 }

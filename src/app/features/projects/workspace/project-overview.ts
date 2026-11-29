@@ -155,6 +155,13 @@ export class ProjectOverview {
           link: '../scenes',
           action: 'Plan scenes',
         };
+      case 'EXPORTED':
+        return {
+          title: 'Ready to upload',
+          text: 'The export package is ready. Upload it in YouTube Studio.',
+          link: '../publish',
+          action: 'Open package',
+        };
       case 'RENDERING':
         return {
           title: 'Rendering the video',
@@ -172,7 +179,7 @@ export class ProjectOverview {
       case 'APPROVED':
         return {
           title: 'Video approved',
-          text: 'Make the thumbnail on the Publish tab; YouTube metadata and the export package come next.',
+          text: 'Make the thumbnail, write the YouTube details and export the package on the Publish tab.',
           link: '../publish',
           action: 'Open Publish',
         };

@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -30,13 +32,21 @@ function view(partial: Partial<ThumbnailView> = {}): ThumbnailView {
 }
 
 describe('PublishPanel', () => {
-  let api: Record<'thumbnail' | 'makeThumbnail', ReturnType<typeof vi.fn>>;
+  let api: Record<
+    'thumbnail' | 'makeThumbnail' | 'metadata' | 'exportInfo',
+    ReturnType<typeof vi.fn>
+  >;
 
   async function render(data: ThumbnailView) {
     api.thumbnail.mockReturnValue(of(data));
     await TestBed.configureTestingModule({
       imports: [PublishPanel],
-      providers: [provideRouter([]), { provide: PublishingApi, useValue: api }],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: PublishingApi, useValue: api },
+      ],
     }).compileComponents();
     const fixture = TestBed.createComponent(PublishPanel);
     fixture.componentRef.setInput('id', 'p1');
@@ -45,7 +55,29 @@ describe('PublishPanel', () => {
   }
 
   beforeEach(() => {
-    api = { thumbnail: vi.fn(), makeThumbnail: vi.fn() };
+    api = { thumbnail: vi.fn(), makeThumbnail: vi.fn(), metadata: vi.fn(), exportInfo: vi.fn() };
+    api.metadata.mockReturnValue(
+      of({
+        projectId: 'p1',
+        activeJobId: null,
+        metadata: null,
+        chapters: [],
+        sources: [],
+        fullDescription: null,
+        warnings: [],
+      }),
+    );
+    api.exportInfo.mockReturnValue(
+      of({
+        projectId: 'p1',
+        projectStatus: 'APPROVED',
+        activeJobId: null,
+        ready: false,
+        blockedReason: 'Make the thumbnail',
+        checklist: [],
+        latest: null,
+      }),
+    );
   });
 
   it('suggests the project title and the best frame', async () => {

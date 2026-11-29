@@ -1,0 +1,112 @@
+<div class="card meta">
+  <div class="head">
+    <h3>YouTube details</h3>
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class.btn-primary]="!view()?.metadata"
+      [disabled]="running() || busy()"
+      (click)="generate()"
+    >
+      ✦ {{ view()?.metadata ? 'Rewrite with AI' : 'Write with AI' }}
+    </button>
+  </div>
+
+  @if (jobId(); as id) {
+    <app-job-progress [jobId]="id" label="Writing" (finished)="onFinished($event)" />
+  }
+  @if (error(); as err) {
+    <div class="alert alert-danger" role="alert">
+      <span>{{ err.message }}</span>
+      @if (err.status === 409) {
+        <button type="button" class="btn btn-sm" (click)="error.set(null); load()">
+          Reload latest
+        </button>
+      }
+    </div>
+  }
+
+  @if (view(); as v) {
+    @if (v.metadata; as m) {
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <label>
+          <span class="row-label">
+            Title <span class="faint">{{ form.controls.title.value.length }}/100</span>
+            <button type="button" class="copy" (click)="copy('title', form.controls.title.value)">
+              {{ copied() === 'title' ? 'Copied' : 'Copy' }}
+            </button>
+          </span>
+          <input class="input" formControlName="title" aria-label="Video title" />
+        </label>
+        @if (m.titleOptions.length > 1) {
+          <div class="options">
+            @for (t of m.titleOptions; track t) {
+              <button
+                type="button"
+                class="option"
+                [class.on]="form.controls.title.value === t"
+                (click)="pickTitle(t)"
+              >
+                {{ t }}
+              </button>
+            }
+          </div>
+        }
+
+        <label>
+          Description <span class="faint">(chapters, sources and hashtags are added below it)</span>
+          <textarea class="textarea" rows="5" formControlName="description"></textarea>
+        </label>
+        <div class="checks">
+          <label class="check"
+            ><input type="checkbox" formControlName="includeChapters" /> Chapters</label
+          >
+          <label class="check"
+            ><input type="checkbox" formControlName="includeSources" /> Sources</label
+          >
+        </div>
+
+        <label>
+          <span class="row-label">
+            Tags <span class="faint">comma-separated · {{ tagChars() }}/500</span>
+            <button type="button" class="copy" (click)="copy('tags', form.controls.tags.value)">
+              {{ copied() === 'tags' ? 'Copied' : 'Copy' }}
+            </button>
+          </span>
+          <textarea class="textarea" rows="2" formControlName="tags"></textarea>
+        </label>
+        <label>
+          Hashtags <span class="faint">(space-separated)</span>
+          <input class="input" formControlName="hashtags" aria-label="Hashtags" />
+        </label>
+
+        @if (form.dirty) {
+          <button type="submit" class="btn btn-primary btn-sm" [disabled]="busy()">
+            Save changes
+          </button>
+        }
+      </form>
+
+      @for (w of v.warnings; track w) {
+        <p class="warning">⚠ {{ w }}</p>
+      }
+
+      @if (v.fullDescription; as full) {
+        <div class="full">
+          <span class="row-label">
+            Full description <span class="faint">{{ full.length }}/5000</span>
+            <button type="button" class="copy" (click)="copy('description', full)">
+              {{ copied() === 'description' ? 'Copied' : 'Copy' }}
+            </button>
+          </span>
+          <pre>{{ full }}</pre>
+        </div>
+      }
+    } @else if (!jobId()) {
+      <p class="faint">
+        The AI suggests titles, a description, tags and hashtags from the approved script. Chapters
+        come from the real scene timings and sources from your verified research.
+      </p>
+    }
+  }
+</div>

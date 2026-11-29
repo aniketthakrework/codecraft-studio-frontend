@@ -619,3 +619,56 @@ export interface ThumbnailView {
   defaultText: string;
   candidates: ThumbnailCandidate[];
 }
+
+// ---------- YouTube metadata & export ----------
+
+export interface YouTubeMetadata {
+  title: string;
+  titleOptions: string[];
+  /** Body only; chapters, sources and hashtags are appended automatically. */
+  description: string;
+  tags: string[];
+  hashtags: string[];
+  includeChapters: boolean;
+  includeSources: boolean;
+  edited: boolean;
+  updatedAt: string;
+  version: number;
+}
+
+export interface MetadataView {
+  projectId: string;
+  activeJobId: string | null;
+  metadata: YouTubeMetadata | null;
+  chapters: { time: string; startMs: number; title: string }[];
+  sources: { title: string; url: string }[];
+  /** Exactly what goes into YouTube's description box. */
+  fullDescription: string | null;
+  warnings: string[];
+}
+
+export interface UpdateMetadataRequest {
+  version: number;
+  title: string;
+  description: string;
+  tags: string[];
+  hashtags: string[];
+  includeChapters: boolean;
+  includeSources: boolean;
+}
+
+export interface ExportView {
+  projectId: string;
+  projectStatus: ProjectStatus;
+  activeJobId: string | null;
+  ready: boolean;
+  blockedReason: string | null;
+  checklist: { key: string; label: string; ok: boolean; detail: string | null }[];
+  latest: {
+    id: string;
+    /** Folder on this computer. */
+    folder: string;
+    files: { name: string; size: number; url: string }[];
+    createdAt: string;
+  } | null;
+}

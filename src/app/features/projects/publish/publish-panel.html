@@ -8,9 +8,7 @@
   <div class="toolbar">
     <div>
       <h2>Publish</h2>
-      <span class="faint"
-        >Thumbnail now; title, description, tags and the export package next.</span
-      >
+      <span class="faint">Everything for a manual upload in YouTube Studio.</span>
     </div>
   </div>
 
@@ -74,5 +72,10 @@
         {{ busy() ? 'Drawing…' : v.thumbnail ? '↻ Redraw thumbnail' : '✦ Make thumbnail' }}
       </button>
     </div>
+  </div>
+
+  <div class="layout lower">
+    <app-metadata-card [projectId]="id()" />
+    <app-export-card [projectId]="id()" />
   </div>
 }
