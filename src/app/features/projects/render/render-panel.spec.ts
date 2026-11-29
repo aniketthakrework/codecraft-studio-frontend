@@ -19,7 +19,8 @@ function view(partial: Partial<RenderView> = {}): RenderView {
       { key: 'narration', label: 'Narration for every scene', ok: true, detail: null },
       { key: 'ffmpeg', label: 'FFmpeg installed', ok: true, detail: null },
     ],
-    settings: { width: 1920, height: 1080, fps: 30, subtitleTrack: true },
+    settings: { width: 1920, height: 1080, fps: 30, subtitleTrack: true, sceneFadeSeconds: 0.2 },
+    music: null,
     video: {
       assetId: 'v1',
       url: '/api/v1/assets/v1/content',

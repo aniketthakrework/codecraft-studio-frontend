@@ -81,6 +81,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/projects/render/render-panel').then((m) => m.RenderPanel),
       },
+      {
+        path: 'publish',
+        title: 'Publish' + suffix,
+        loadComponent: () =>
+          import('./features/projects/publish/publish-panel').then((m) => m.PublishPanel),
+      },
     ],
   },
   {

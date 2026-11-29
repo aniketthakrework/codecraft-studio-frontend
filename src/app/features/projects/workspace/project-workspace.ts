@@ -47,6 +47,7 @@ import { ProjectContext } from './project-context';
           <a routerLink="narration" routerLinkActive="active">Narration</a>
           <a routerLink="visuals" routerLinkActive="active">Visuals</a>
           <a routerLink="render" routerLinkActive="active">Render</a>
+          <a routerLink="publish" routerLinkActive="active">Publish</a>
         </nav>
 
         <router-outlet />

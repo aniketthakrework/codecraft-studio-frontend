@@ -120,4 +120,7 @@
       </ul>
     </aside>
   </div>
+  <div class="extras">
+    <app-music-card [projectId]="v.projectId" [music]="v.music" (changed)="load()" />
+  </div>
 }

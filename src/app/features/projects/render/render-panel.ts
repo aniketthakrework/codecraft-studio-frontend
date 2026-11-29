@@ -7,6 +7,7 @@ import { RenderApi } from '../../../core/api/render-api';
 import { formatDuration, newIdempotencyKey } from '../../../shared/format';
 import { JobProgress } from '../../../shared/job-progress';
 import { StatePanel } from '../../../shared/state-panel';
+import { MusicCard } from './music-card';
 import { ProjectContext } from '../workspace/project-context';
 
 /** Where to go to fix each unmet requirement. */
@@ -20,7 +21,7 @@ const FIX_LINKS: Partial<Record<RenderCheck['key'], string>> = {
 /** Render tab: readiness checklist, render job, video preview with subtitles, approval. */
 @Component({
   selector: 'app-render-panel',
-  imports: [RouterLink, DatePipe, JobProgress, StatePanel],
+  imports: [RouterLink, DatePipe, JobProgress, StatePanel, MusicCard],
   templateUrl: './render-panel.html',
   styleUrl: './render-panel.scss',
 })

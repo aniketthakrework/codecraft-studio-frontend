@@ -576,6 +576,46 @@ export interface RenderView {
   ready: boolean;
   blockedReason: string | null;
   checklist: RenderCheck[];
-  settings: { width: number; height: number; fps: number; subtitleTrack: boolean };
+  settings: {
+    width: number;
+    height: number;
+    fps: number;
+    subtitleTrack: boolean;
+    sceneFadeSeconds: number;
+  };
+  music: Music | null;
   video: RenderedVideo | null;
+}
+
+export interface Music {
+  assetId: string;
+  url: string;
+  originalName: string;
+  license: string | null;
+  /** Level under the narration before automatic ducking, 0–1. */
+  volume: number;
+  fileSize: number;
+  uploadedAt: string;
+}
+
+// ---------- Thumbnail ----------
+
+export interface ThumbnailCandidate {
+  frameAssetId: string;
+  url: string;
+  sceneSequence: number;
+  sceneTitle: string;
+  kind: VisualKind | null;
+}
+
+export interface ThumbnailView {
+  thumbnail: {
+    assetId: string;
+    url: string;
+    text: string;
+    frameAssetId: string | null;
+    updatedAt: string;
+  } | null;
+  defaultText: string;
+  candidates: ThumbnailCandidate[];
 }

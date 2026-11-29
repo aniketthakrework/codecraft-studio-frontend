@@ -97,3 +97,22 @@
   width: 16px;
   color: var(--text-faint);
 }
+
+.extras {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  margin-top: 20px;
+
+  @media (max-width: 1000px) {
+    grid-template-columns: 1fr;
+  }
+
+  app-music-card {
+    grid-column: 2;
+
+    @media (max-width: 1000px) {
+      grid-column: 1;
+    }
+  }
+}

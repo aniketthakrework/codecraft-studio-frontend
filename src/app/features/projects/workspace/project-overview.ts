@@ -172,9 +172,9 @@ export class ProjectOverview {
       case 'APPROVED':
         return {
           title: 'Video approved',
-          text: 'Export packaging and YouTube metadata come in the next slice.',
-          link: '../render',
-          action: 'Watch video',
+          text: 'Make the thumbnail on the Publish tab; YouTube metadata and the export package come next.',
+          link: '../publish',
+          action: 'Open Publish',
         };
       default:
         return {

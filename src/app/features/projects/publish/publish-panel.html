@@ -1,0 +1,78 @@
+@if (loading() && !view()) {
+  <div class="card"><app-state-panel kind="loading" title="Loading…" /></div>
+} @else if (error(); as err) {
+  <div class="card">
+    <app-state-panel kind="error" [title]="err.title" [message]="err.message" (retry)="load()" />
+  </div>
+} @else if (view(); as v) {
+  <div class="toolbar">
+    <div>
+      <h2>Publish</h2>
+      <span class="faint"
+        >Thumbnail now; title, description, tags and the export package next.</span
+      >
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="card preview">
+      <h3>Thumbnail <span class="faint">1280×720</span></h3>
+      @if (v.thumbnail; as t) {
+        <img [src]="t.url" alt="Thumbnail" />
+        <div class="meta">
+          <span class="faint">Updated {{ t.updatedAt | date: 'MMM d, HH:mm' }}</span>
+          <a class="btn btn-ghost btn-sm" [href]="t.url" download>⬇ PNG</a>
+        </div>
+      } @else {
+        <app-state-panel
+          kind="empty"
+          title="No thumbnail yet"
+          message="Write a short headline and pick a scene frame to feature."
+        />
+      }
+    </div>
+
+    <div class="card editor">
+      <label>
+        Headline <span class="faint">({{ text.value.length }}/80 — a few words read best)</span>
+        <input class="input" [formControl]="text" aria-label="Thumbnail headline" />
+      </label>
+      @if (text.touched && text.invalid) {
+        <span class="error">A headline of up to 80 characters is required.</span>
+      }
+
+      <span class="label">Featured frame</span>
+      @if (v.candidates.length) {
+        <div class="frames">
+          <button
+            type="button"
+            [class.on]="frameId() === null"
+            (click)="frameId.set(null)"
+            class="none"
+          >
+            No frame
+          </button>
+          @for (c of v.candidates; track c.frameAssetId) {
+            <button
+              type="button"
+              [class.on]="frameId() === c.frameAssetId"
+              (click)="frameId.set(c.frameAssetId)"
+              [title]="c.sceneSequence + '. ' + c.sceneTitle"
+            >
+              <img [src]="c.url" [alt]="c.sceneTitle" loading="lazy" />
+            </button>
+          }
+        </div>
+      } @else {
+        <p class="faint">Draw scene visuals to feature one of them here.</p>
+      }
+
+      @if (actionError(); as msg) {
+        <p class="error" role="alert">{{ msg }}</p>
+      }
+      <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="make()">
+        {{ busy() ? 'Drawing…' : v.thumbnail ? '↻ Redraw thumbnail' : '✦ Make thumbnail' }}
+      </button>
+    </div>
+  </div>
+}
