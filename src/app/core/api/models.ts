@@ -284,3 +284,91 @@ export interface AiUsage {
     costUsd: number;
   }[];
 }
+
+// ---------- Script ----------
+
+export type ScriptStatus = 'DRAFT' | 'APPROVED';
+export type ScriptOrigin = 'GENERATED' | 'SECTION_REGENERATED' | 'EDITED' | 'RESTORED';
+export type ScriptSectionKind =
+  'HOOK' | 'INTRODUCTION' | 'EXPLANATION' | 'EXAMPLE' | 'USE_CASE' | 'SUMMARY';
+
+export const SCRIPT_SECTION_KINDS: ScriptSectionKind[] = [
+  'HOOK',
+  'INTRODUCTION',
+  'EXPLANATION',
+  'EXAMPLE',
+  'USE_CASE',
+  'SUMMARY',
+];
+
+export interface ScriptSection {
+  kind: ScriptSectionKind;
+  heading: string;
+  narration: string;
+  factIds: string[];
+  wordCount: number;
+  estimatedSeconds: number;
+}
+
+export interface ScriptVersion {
+  id: string;
+  versionNumber: number;
+  status: ScriptStatus;
+  origin: ScriptOrigin;
+  title: string;
+  sections: ScriptSection[];
+  wordCount: number;
+  estimatedSeconds: number;
+  basedOnVersion: number | null;
+  changeNote: string | null;
+  generationJobId: string | null;
+  generationMetadata: Record<string, unknown>;
+  approvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+}
+
+export interface ScriptVersionSummary {
+  versionNumber: number;
+  status: ScriptStatus;
+  origin: ScriptOrigin;
+  wordCount: number;
+  changeNote: string | null;
+  createdAt: string;
+}
+
+export interface ScriptFactRef {
+  id: string;
+  claim: string;
+  verificationStatus: VerificationStatus;
+  sourceId: string | null;
+  /** 0-based indexes of the current version's sections citing this fact. */
+  usedInSections: number[];
+}
+
+export interface ScriptView {
+  projectId: string;
+  projectStatus: ProjectStatus;
+  activeJobId: string | null;
+  wordsPerMinute: number;
+  targetWords: number;
+  targetSeconds: number;
+  verifiedFactCount: number;
+  current: ScriptVersion | null;
+  versions: ScriptVersionSummary[];
+  facts: ScriptFactRef[];
+}
+
+export interface GenerateScriptRequest {
+  /** 0-based section to rewrite; omit to (re)write the whole script. */
+  sectionIndex?: number | null;
+  instructions?: string | null;
+}
+
+export interface UpdateScriptRequest {
+  version: number;
+  title: string;
+  sections: Pick<ScriptSection, 'kind' | 'heading' | 'narration' | 'factIds'>[];
+  changeNote?: string | null;
+}

@@ -1,0 +1,370 @@
+@if (loading() && !view()) {
+  <div class="card"><app-state-panel kind="loading" title="Loading script…" /></div>
+} @else if (error(); as err) {
+  <div class="card">
+    <app-state-panel kind="error" [title]="err.title" [message]="err.message" (retry)="load()" />
+  </div>
+} @else if (view(); as v) {
+  <div class="toolbar">
+    <div>
+      <h2>Script</h2>
+      @if (current(); as c) {
+        <span class="faint"
+          >Version {{ c.versionNumber }} · {{ originLabel(c) }} ·
+          {{ c.updatedAt | date: 'MMM d, HH:mm' }}</span
+        >
+      } @else {
+        <span class="faint">Written only from the facts you verified in Research.</span>
+      }
+    </div>
+    @if (current()) {
+      <div class="actions">
+        @if (dirty()) {
+          <button type="button" class="btn btn-ghost" (click)="discard()">Discard</button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="busy() === 'save'"
+            (click)="save()"
+          >
+            {{ busy() === 'save' ? 'Saving…' : 'Save changes' }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn"
+            [disabled]="!canGenerate()"
+            (click)="togglePrompt('all')"
+          >
+            ↻ Regenerate
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="!canApprove() || busy() === 'approve'"
+            (click)="approve()"
+            [title]="
+              canApprove() ? '' : 'Only an unapproved, saved version in review can be approved'
+            "
+          >
+            ✓ Approve
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (current()) {
+    <div class="stats">
+      <span [attr.data-tone]="lengthTone()">
+        <b>{{ words() }}</b> / {{ v.targetWords }} words
+        @if (lengthTone() !== 'ok') {
+          <em>({{ lengthTone() === 'short' ? 'short' : 'long' }})</em>
+        }
+      </span>
+      <span>≈ {{ formatDuration(seconds()) }} of {{ formatDuration(v.targetSeconds) }}</span>
+      <span>{{ sections.length }} sections</span>
+      <span>{{ usedFacts() }} of {{ v.verifiedFactCount }} verified facts used</span>
+      <span class="faint">{{ v.wordsPerMinute }} words/min</span>
+    </div>
+  }
+
+  @if (jobId(); as id) {
+    <div class="block">
+      <app-job-progress [jobId]="id" label="Writing" (finished)="onFinished($event)" />
+      @if (jobEnded()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="dismissJob()">Dismiss</button>
+      }
+    </div>
+  }
+  @if (notice(); as msg) {
+    <div class="alert alert-success" role="status">
+      <span>{{ msg }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="notice.set(null)">Dismiss</button>
+    </div>
+  }
+  @if (actionError(); as err) {
+    <div class="alert alert-danger" role="alert">
+      <span>{{ err.message }}</span>
+      @if (err.status === 409) {
+        <button type="button" class="btn btn-sm" (click)="actionError.set(null); load()">
+          Reload latest
+        </button>
+      }
+      <button type="button" class="btn btn-ghost btn-sm" (click)="actionError.set(null)">
+        Dismiss
+      </button>
+    </div>
+  }
+
+  @if (prompting() === 'all' || (!current() && !jobId())) {
+    <div class="card prompt">
+      @if (!current()) {
+        <h3>No script yet</h3>
+        @if (v.verifiedFactCount === 0) {
+          <p class="muted">
+            Scripts are written only from verified facts. Verify at least one fact first.
+          </p>
+          <a routerLink="../research" class="btn btn-sm">Go to Research</a>
+        } @else {
+          <p class="muted">
+            The AI will write about {{ v.targetWords }} spoken words from your
+            {{ v.verifiedFactCount }} verified fact(s): hook, introduction, explanation, examples,
+            use cases and summary.
+          </p>
+        }
+      } @else {
+        <h3>Regenerate the whole script</h3>
+        <p class="muted">Writes a new version; every earlier version stays in the history.</p>
+      }
+      @if (v.verifiedFactCount > 0) {
+        <textarea
+          class="textarea"
+          rows="2"
+          [formControl]="instructions"
+          placeholder="Optional instructions, e.g. “more analogies, fewer numbers”"
+          aria-label="Instructions for the AI"
+        ></textarea>
+        <div class="row">
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            [disabled]="!canGenerate() || busy() === 'generate'"
+            (click)="generate('all')"
+          >
+            ✦ {{ current() ? 'Write new version' : 'Generate script' }}
+          </button>
+          @if (current()) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="prompting.set(null)">
+              Cancel
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  @if (current(); as c) {
+    @if (c.status === 'APPROVED' && !viewing()) {
+      <div class="alert alert-success">
+        <span
+          >Approved {{ c.approvedAt | date: 'MMM d, HH:mm' }}. Editing or regenerating creates a new
+          version and sends the script back to review.</span
+        >
+      </div>
+    }
+
+    <div class="layout">
+      <div class="main">
+        @if (viewing(); as old) {
+          <div class="alert viewing">
+            <span
+              >Viewing version {{ old.versionNumber }} ({{ originLabel(old) }}) — read only.</span
+            >
+            <button
+              type="button"
+              class="btn btn-sm"
+              [disabled]="busy() === 'restore' || running()"
+              (click)="restore(old.versionNumber)"
+            >
+              Restore as new version
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="viewing.set(null)">
+              Back to current
+            </button>
+          </div>
+          <h3 class="old-title">{{ old.title }}</h3>
+          @for (s of old.sections; track $index) {
+            <div class="card section">
+              <div class="section-head">
+                <span class="kind" [attr.data-kind]="s.kind">{{ kindLabel(s.kind) }}</span>
+                <strong>{{ s.heading }}</strong>
+                <span class="faint">{{ s.wordCount }} words</span>
+              </div>
+              <p class="narration-text">{{ s.narration }}</p>
+            </div>
+          }
+        } @else {
+          <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+            <input
+              class="input title"
+              formControlName="title"
+              aria-label="Script title"
+              placeholder="Title"
+            />
+            <div formArrayName="sections">
+              @for (group of sections.controls; track group; let i = $index; let last = $last) {
+                <div class="card section" [formGroupName]="i">
+                  <div class="section-head">
+                    <select class="kind-select" formControlName="kind" aria-label="Section kind">
+                      @for (k of kinds; track k) {
+                        <option [value]="k">{{ kindLabel(k) }}</option>
+                      }
+                    </select>
+                    <input
+                      class="input heading"
+                      formControlName="heading"
+                      aria-label="Section heading"
+                    />
+                    <span class="faint nowrap"
+                      >{{ countWords(group.controls.narration.value) }} words</span
+                    >
+                  </div>
+                  <textarea
+                    class="textarea narration"
+                    formControlName="narration"
+                    rows="6"
+                    aria-label="Narration"
+                  ></textarea>
+                  @if (group.controls.narration.touched && group.controls.narration.invalid) {
+                    <span class="field-error">Narration is required.</span>
+                  }
+                  <div class="section-foot">
+                    @for (fid of group.controls.factIds.value; track fid) {
+                      @if (factIndex().get(fid); as f) {
+                        <span
+                          class="fact-chip"
+                          [class.unverified]="f.fact.verificationStatus !== 'VERIFIED'"
+                          [title]="f.fact.claim"
+                          >#{{ f.n }}
+                          @if (form.enabled) {
+                            <button
+                              type="button"
+                              (click)="removeFact(i, fid)"
+                              aria-label="Remove fact"
+                            >
+                              ×
+                            </button>
+                          }
+                        </span>
+                      }
+                    } @empty {
+                      <span class="faint">No facts cited</span>
+                    }
+                    <span class="spacer"></span>
+                    @if (form.enabled) {
+                      <button
+                        type="button"
+                        class="icon"
+                        (click)="move(i, -1)"
+                        [disabled]="i === 0"
+                        aria-label="Move up"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        class="icon"
+                        (click)="move(i, 1)"
+                        [disabled]="last"
+                        aria-label="Move down"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        class="icon"
+                        (click)="addAfter(i)"
+                        aria-label="Add section below"
+                      >
+                        ＋
+                      </button>
+                      <button
+                        type="button"
+                        class="icon"
+                        (click)="remove(i)"
+                        [disabled]="sections.length === 1"
+                        aria-label="Delete section"
+                      >
+                        ✕
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        [disabled]="!canGenerate() || dirty()"
+                        [title]="
+                          dirty() ? 'Save your changes first' : 'Ask the AI to rewrite this section'
+                        "
+                        (click)="togglePrompt(i)"
+                      >
+                        ↻ Rewrite
+                      </button>
+                    }
+                  </div>
+                  @if (prompting() === i) {
+                    <div class="rewrite">
+                      <input
+                        class="input"
+                        [formControl]="instructions"
+                        placeholder="How should it change? (optional)"
+                        aria-label="Rewrite instructions"
+                        (keydown.enter)="$event.preventDefault(); generate(i)"
+                      />
+                      <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        [disabled]="busy() === 'generate'"
+                        (click)="generate(i)"
+                      >
+                        Rewrite section
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+            @if (dirty()) {
+              <input
+                class="input"
+                formControlName="changeNote"
+                placeholder="What changed? (optional, shown in history)"
+                aria-label="Change note"
+              />
+            }
+          </form>
+        }
+      </div>
+
+      <aside class="side">
+        <div class="card">
+          <h3>Versions</h3>
+          <ol class="versions">
+            @for (ver of v.versions; track ver.versionNumber) {
+              <li>
+                <button
+                  type="button"
+                  [class.on]="(viewing()?.versionNumber ?? c.versionNumber) === ver.versionNumber"
+                  (click)="open(ver.versionNumber)"
+                >
+                  <span class="mono">v{{ ver.versionNumber }}</span>
+                  <span>{{ originLabel(ver) }}</span>
+                  @if (ver.status === 'APPROVED') {
+                    <span class="approved">✓</span>
+                  }
+                  <span class="faint right">{{ ver.wordCount }}w</span>
+                </button>
+                @if (ver.changeNote) {
+                  <small class="faint">{{ ver.changeNote }}</small>
+                }
+              </li>
+            }
+          </ol>
+        </div>
+        <div class="card">
+          <h3>Facts</h3>
+          <ol class="facts">
+            @for (f of v.facts; track f.id; let n = $index) {
+              <li [class.unused]="!f.usedInSections.length">
+                <span class="mono">#{{ n + 1 }}</span>
+                <span>{{ f.claim }}</span>
+                @if (f.verificationStatus !== 'VERIFIED') {
+                  <em class="warn">{{ humanize(f.verificationStatus) }}</em>
+                }
+              </li>
+            }
+          </ol>
+        </div>
+      </aside>
+    </div>
+  }
+}

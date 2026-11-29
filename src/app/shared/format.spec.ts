@@ -1,4 +1,11 @@
-import { estimateSpokenWords, formatDuration, humanize, statusTone } from './format';
+import {
+  countWords,
+  estimateSeconds,
+  estimateSpokenWords,
+  formatDuration,
+  humanize,
+  statusTone,
+} from './format';
 
 describe('format helpers', () => {
   it('humanizes enum values', () => {
@@ -14,9 +21,9 @@ describe('format helpers', () => {
     expect(formatDuration(45)).toBe('45s');
   });
 
-  it('estimates spoken words at 125 wpm', () => {
-    expect(estimateSpokenWords(480)).toBe(1000);
-    expect(estimateSpokenWords(540)).toBe(1125);
+  it('estimates spoken words at 130 wpm', () => {
+    expect(estimateSpokenWords(480)).toBe(1040);
+    expect(estimateSpokenWords(540)).toBe(1170);
   });
 
   it('maps statuses to the dashboard tones', () => {
@@ -26,5 +33,12 @@ describe('format helpers', () => {
     expect(statusTone('EXPORTED')).toBe('success');
     expect(statusTone('FAILED')).toBe('danger');
     expect(statusTone('CANCELLED')).toBe('muted');
+  });
+
+  it('counts spoken words like the backend', () => {
+    expect(countWords('  You call map dot\nput.  ')).toBe(5);
+    expect(countWords('')).toBe(0);
+    expect(countWords(null)).toBe(0);
+    expect(estimateSeconds(130)).toBe(60);
   });
 });

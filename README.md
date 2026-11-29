@@ -11,7 +11,7 @@ Milestone 1 complete; Milestone 2 (AI content engine) in progress.
 |---|---|
 | Dashboard | Project counts by lifecycle bucket, pipeline bar, recent projects, AI spend vs monthly budget |
 | Topic Explorer | Generate topic ideas with AI (live job progress), add ideas manually, filter/search, archive, and turn a topic into a project |
-| Project workspace | `/projects/:id` with tabs — Overview (details + next step) and Research (run grounded research, verify/reject facts with citations, manage sources) |
+| Project workspace | `/projects/:id` with tabs — Overview (details + next step) and Research (run grounded research, verify/reject facts with citations, manage sources) and Script (generate from verified facts, edit sections with live word count vs target, rewrite one section with instructions, approve, browse/restore versions) |
 | Projects | List with status filter, paging, edit, delete (drafts only) |
 | New / Edit project | Title, format, duration (with spoken-word estimate), language, audience, visual style |
 | Channel | Edit the publishing channel (name, URL, YouTube ID, default language) |

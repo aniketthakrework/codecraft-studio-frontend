@@ -45,10 +45,21 @@ export function formatDuration(totalSeconds: number): string {
 }
 
 /** Narration pace used for planning (PLAN.md: ~950–1,100 words for 8 minutes). */
-export const WORDS_PER_MINUTE = 125;
+export const WORDS_PER_MINUTE = 130;
 
 export function estimateSpokenWords(totalSeconds: number): number {
   return Math.round((totalSeconds / 60) * WORDS_PER_MINUTE);
+}
+
+/** Spoken words in a piece of narration (whitespace-separated, as the backend counts them). */
+export function countWords(text: string | null | undefined): number {
+  const trimmed = (text ?? '').trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
+
+/** Seconds of narration for a word count at the given pace. */
+export function estimateSeconds(words: number, wordsPerMinute = WORDS_PER_MINUTE): number {
+  return Math.round((words * 60) / wordsPerMinute);
 }
 
 export type StatusTone = 'neutral' | 'info' | 'warn' | 'success' | 'danger' | 'muted';

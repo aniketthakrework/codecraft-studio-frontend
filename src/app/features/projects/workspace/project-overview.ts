@@ -130,14 +130,35 @@ export class ProjectOverview {
       case 'RESEARCH_READY':
         return {
           title: 'Review the research',
-          text: 'Verify or reject each fact. Verified facts will feed the script, which comes in the next slice.',
-          link: '../research',
-          action: 'Review facts',
+          text: 'Verify or reject each fact, then generate the script from the verified ones.',
+          link: '../script',
+          action: 'Write the script',
+        };
+      case 'SCRIPT_GENERATING':
+        return {
+          title: 'Script being written',
+          text: 'The AI is writing from your verified facts. Follow progress on the Script tab.',
+          link: '../script',
+          action: 'View progress',
+        };
+      case 'SCRIPT_REVIEW':
+        return {
+          title: 'Review the script',
+          text: 'Read it aloud, edit or rewrite sections, check the length, then approve it.',
+          link: '../script',
+          action: 'Open script',
+        };
+      case 'SCRIPT_APPROVED':
+        return {
+          title: 'Script approved',
+          text: 'Scene breakdown, narration and visuals come in the next slices.',
+          link: '../script',
+          action: 'View script',
         };
       default:
         return {
           title: 'More stages coming',
-          text: 'Script, scenes, narration and rendering arrive in upcoming milestones.',
+          text: 'Scenes, narration and rendering arrive in upcoming milestones.',
         };
     }
   });

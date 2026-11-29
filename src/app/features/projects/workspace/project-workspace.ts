@@ -42,7 +42,7 @@ import { ProjectContext } from './project-context';
         <nav class="tabs" aria-label="Project stages">
           <a routerLink="overview" routerLinkActive="active">Overview</a>
           <a routerLink="research" routerLinkActive="active">Research</a>
-          <span class="soon" title="Coming in the next slice">Script</span>
+          <a routerLink="script" routerLinkActive="active">Script</a>
           <span class="soon" title="Coming later">Scenes</span>
         </nav>
 
