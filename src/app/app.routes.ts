@@ -33,6 +33,27 @@ export const routes: Routes = [
       import('./features/projects/project-form/project-form').then((m) => m.ProjectForm),
   },
   {
+    // Project workspace: header + tabs. Script and Scenes tabs join in later slices.
+    path: 'projects/:id',
+    loadComponent: () =>
+      import('./features/projects/workspace/project-workspace').then((m) => m.ProjectWorkspace),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'overview' },
+      {
+        path: 'overview',
+        title: 'Project' + suffix,
+        loadComponent: () =>
+          import('./features/projects/workspace/project-overview').then((m) => m.ProjectOverview),
+      },
+      {
+        path: 'research',
+        title: 'Research' + suffix,
+        loadComponent: () =>
+          import('./features/projects/research/research-panel').then((m) => m.ResearchPanel),
+      },
+    ],
+  },
+  {
     path: 'channel',
     title: 'Channel' + suffix,
     loadComponent: () =>

@@ -207,6 +207,64 @@ export function isTerminal(status: JobStatus): boolean {
   return status === 'SUCCEEDED' || status === 'FAILED' || status === 'CANCELLED';
 }
 
+// ---------- Research ----------
+
+export type SourceType = 'OFFICIAL_DOCS' | 'SPECIFICATION' | 'SOURCE_CODE' | 'ARTICLE';
+export type LinkStatus = 'UNCHECKED' | 'OK' | 'BROKEN' | 'BLOCKED';
+export type VerificationStatus = 'PENDING' | 'VERIFIED' | 'REJECTED';
+export type FactConfidence = 'HIGH' | 'MEDIUM' | 'LOW';
+
+export interface ResearchSource {
+  id: string;
+  url: string;
+  title: string | null;
+  sourceType: SourceType;
+  origin: 'AI' | 'MANUAL';
+  reason: string | null;
+  linkStatus: LinkStatus;
+  httpStatus: number | null;
+  fetchedAt: string | null;
+  excerptChars: number;
+  factCount: number;
+}
+
+export interface ResearchFact {
+  id: string;
+  claim: string;
+  explanation: string | null;
+  confidence: FactConfidence;
+  verificationStatus: VerificationStatus;
+  reviewerNote: string | null;
+  sourceId: string | null;
+  kind: 'SOURCED' | 'AI_EXPLANATION';
+  version: number;
+}
+
+export interface Research {
+  projectId: string;
+  projectStatus: ProjectStatus;
+  summary: string | null;
+  outline: string[];
+  completedAt: string | null;
+  activeJobId: string | null;
+  counts: {
+    pending: number;
+    verified: number;
+    rejected: number;
+    sourced: number;
+    aiExplanations: number;
+  };
+  sources: ResearchSource[];
+  facts: ResearchFact[];
+}
+
+export interface AddSourceRequest {
+  url: string;
+  title?: string | null;
+  sourceType?: SourceType | null;
+  reason?: string | null;
+}
+
 // ---------- AI usage ----------
 
 export interface AiUsage {

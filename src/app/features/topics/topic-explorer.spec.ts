@@ -80,7 +80,7 @@ describe('TopicExplorer', () => {
     useButton.click();
 
     expect(api.select).toHaveBeenCalledWith('t1');
-    expect(navigate).toHaveBeenCalledWith(['/projects', 'p9', 'edit']);
+    expect(navigate).toHaveBeenCalledWith(['/projects', 'p9', 'research']);
   });
 
   it('shows the server message when selecting fails', async () => {

@@ -24,7 +24,10 @@ The backend (`codecraft-studio-backend`) must be running for live data.
 - `shared/` — reusable UI (`StatusBadge`, `StatePanel` for loading/empty/error, `JobProgress` for background
   jobs) and pure helpers (`format.ts`)
 - `features/<feature>/` — routed pages: `dashboard`, `topics` (explorer + card/generator/form children),
-  `projects/project-list`, `projects/project-form`, `channel-settings`
+  `projects/project-list`, `projects/project-form`, `projects/workspace` (header + tabs; `ProjectContext` shares
+  the project with child tabs), `projects/research`, `channel-settings`
+- Workspace tabs are child routes of `projects/:id`; `paramsInheritanceStrategy: 'always'` gives each tab the
+  `:id` input. New stages (script, scenes) are added as further child routes.
 - File naming follows the current Angular style guide: `dashboard.ts` / `dashboard.html` / `dashboard.scss`,
   class `Dashboard` (no `.component` suffix).
 

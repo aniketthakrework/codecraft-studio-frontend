@@ -143,7 +143,7 @@ export class TopicExplorer {
     this.busyId.set(topic.id);
     this.actionError.set(null);
     this.api.select(topic.id).subscribe({
-      next: (project) => this.router.navigate(['/projects', project.id, 'edit']),
+      next: (project) => this.router.navigate(['/projects', project.id, 'research']),
       error: (err: unknown) => {
         this.busyId.set(null);
         this.actionError.set(toApiError(err).message);

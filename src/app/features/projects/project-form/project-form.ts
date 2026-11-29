@@ -160,7 +160,7 @@ export class ProjectForm implements OnInit {
     this.saving.set(true);
     this.saveError.set(null);
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.router.navigate(['/projects']),
+      next: (saved) => this.router.navigate(['/projects', saved.id]),
       error: (err: unknown) => {
         const apiError = toApiError(err);
         this.applyServerErrors(apiError.fieldErrors);

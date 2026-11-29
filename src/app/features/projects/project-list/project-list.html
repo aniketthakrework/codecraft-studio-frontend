@@ -78,7 +78,7 @@
               @for (project of p.content; track project.id) {
                 <tr>
                   <td>
-                    <a [routerLink]="['/projects', project.id, 'edit']" class="title">{{
+                    <a [routerLink]="['/projects', project.id]" class="title">{{
                       project.title
                     }}</a>
                   </td>

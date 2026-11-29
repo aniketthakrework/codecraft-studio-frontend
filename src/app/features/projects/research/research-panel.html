@@ -1,0 +1,230 @@
+@if (loading() && !research()) {
+  <div class="card"><app-state-panel kind="loading" title="Loading research…" /></div>
+} @else if (error(); as err) {
+  <div class="card">
+    <app-state-panel kind="error" [title]="err.title" [message]="err.message" (retry)="load()" />
+  </div>
+} @else if (research(); as r) {
+  <div class="toolbar">
+    <div>
+      <h2>Research brief</h2>
+      @if (r.completedAt) {
+        <span class="faint">Last run {{ r.completedAt | date: 'MMM d, HH:mm' }}</span>
+      } @else {
+        <span class="faint">Grounded in official docs, specifications and source code.</span>
+      }
+    </div>
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="!canStart() || starting()"
+      (click)="start()"
+      [title]="canStart() ? '' : 'Research can run before scripting starts'"
+    >
+      {{ starting() ? 'Starting…' : hasResearch() ? '↻ Re-run research' : '✦ Generate research' }}
+    </button>
+  </div>
+
+  @if (jobId(); as id) {
+    <div class="block">
+      <app-job-progress [jobId]="id" label="Researching" (finished)="onFinished($event)" />
+      @if (jobEnded()) {
+        <button type="button" class="btn btn-ghost btn-sm dismiss" (click)="dismissJob()">
+          Dismiss
+        </button>
+      }
+    </div>
+  }
+  @if (notice(); as msg) {
+    <div class="alert alert-success" role="status">
+      <span>{{ msg }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="notice.set(null)">Dismiss</button>
+    </div>
+  }
+  @if (actionError(); as msg) {
+    <div class="alert alert-danger" role="alert">
+      <span>{{ msg }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="actionError.set(null)">
+        Dismiss
+      </button>
+    </div>
+  }
+
+  @if (!hasResearch() && !jobId()) {
+    <div class="card">
+      <app-state-panel
+        kind="empty"
+        title="No research yet"
+        message="The AI picks authoritative pages, the app downloads them, and the brief is written only from what those pages say. You then verify each fact."
+      />
+    </div>
+  }
+
+  @if (hasResearch()) {
+    <div class="layout">
+      <div class="main">
+        @if (r.summary) {
+          <div class="card summary">
+            <p>{{ r.summary }}</p>
+            @if (r.outline.length) {
+              <details>
+                <summary>Suggested outline ({{ r.outline.length }} sections)</summary>
+                <ol>
+                  @for (section of r.outline; track $index) {
+                    <li>{{ section }}</li>
+                  }
+                </ol>
+              </details>
+            }
+          </div>
+        }
+
+        <div class="facts-head">
+          <h3>Facts</h3>
+          <span class="progress-text"
+            >{{ counts().VERIFIED }} of {{ counts().total }} verified</span
+          >
+          <div class="filters" role="tablist" aria-label="Filter facts">
+            @for (f of filters; track f.key) {
+              <button
+                type="button"
+                role="tab"
+                class="chip"
+                [class.on]="filter() === f.key"
+                [attr.aria-selected]="filter() === f.key"
+                (click)="filter.set(f.key)"
+              >
+                {{ f.label }}
+                <span class="mono">{{ countFor(f.key) }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <ol class="facts">
+          @for (fact of visibleFacts(); track fact.id) {
+            <li class="card fact" [attr.data-status]="fact.verificationStatus">
+              <p class="claim">{{ fact.claim }}</p>
+              @if (fact.explanation) {
+                <p class="explanation">{{ fact.explanation }}</p>
+              }
+              <div class="fact-foot">
+                @if (fact.sourceId && sourceIndex().get(fact.sourceId); as s) {
+                  <a class="cite" [href]="s.source.url" target="_blank" rel="noopener noreferrer">
+                    [{{ s.n }}] {{ s.source.title || host(s.source.url) }}
+                  </a>
+                } @else {
+                  <span class="cite ai" title="Not stated by any source — check it yourself"
+                    >AI explanation · not from a source</span
+                  >
+                }
+                <span class="conf" [attr.data-conf]="fact.confidence">{{
+                  humanize(fact.confidence)
+                }}</span>
+                <span class="spacer"></span>
+                @if (fact.verificationStatus === 'PENDING') {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    [disabled]="busyId() === fact.id"
+                    (click)="review(fact, 'REJECTED')"
+                  >
+                    ✗ Reject
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm verify"
+                    [disabled]="busyId() === fact.id"
+                    (click)="review(fact, 'VERIFIED')"
+                  >
+                    ✓ Verify
+                  </button>
+                } @else {
+                  <span class="state">{{
+                    fact.verificationStatus === 'VERIFIED' ? '✓ Verified' : '✗ Rejected'
+                  }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    [disabled]="busyId() === fact.id"
+                    (click)="review(fact, 'PENDING')"
+                  >
+                    Undo
+                  </button>
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="faint none">No facts in this view.</li>
+          }
+        </ol>
+      </div>
+
+      <aside class="card sources">
+        <div class="card-header">
+          <h3>Sources</h3>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            (click)="showAddSource.set(!showAddSource())"
+          >
+            + Add
+          </button>
+        </div>
+
+        @if (showAddSource()) {
+          <form class="add" [formGroup]="sourceForm" (ngSubmit)="addSource()" novalidate>
+            <input
+              class="input"
+              formControlName="url"
+              placeholder="https://…"
+              aria-label="Source URL"
+            />
+            <input
+              class="input"
+              formControlName="title"
+              placeholder="Title (optional)"
+              aria-label="Source title"
+            />
+            <button type="submit" class="btn btn-sm" [disabled]="busyId() === 'new-source'">
+              Add source
+            </button>
+          </form>
+        }
+
+        <ol class="source-list">
+          @for (s of r.sources; track s.id; let i = $index) {
+            <li [attr.data-link]="s.linkStatus">
+              <div class="source-title">
+                <span class="n mono">[{{ i + 1 }}]</span>
+                <a [href]="s.url" target="_blank" rel="noopener noreferrer">{{
+                  s.title || host(s.url)
+                }}</a>
+              </div>
+              <div class="source-meta">
+                <span>{{ host(s.url) }}</span>
+                <span>{{ humanize(s.sourceType) }}</span>
+                <span>{{ s.origin === 'AI' ? 'AI pick' : 'Added by you' }}</span>
+              </div>
+              <div class="source-meta">
+                <span class="link">{{ linkLabel(s) }}</span>
+                @if (s.factCount) {
+                  <span>{{ s.factCount }} fact{{ s.factCount === 1 ? '' : 's' }}</span>
+                }
+                <button
+                  type="button"
+                  class="remove"
+                  [disabled]="busyId() === s.id"
+                  (click)="removeSource(s)"
+                  aria-label="Remove source"
+                >
+                  Remove
+                </button>
+              </div>
+            </li>
+          }
+        </ol>
+      </aside>
+    </div>
+  }
+}

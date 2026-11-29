@@ -1,0 +1,144 @@
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { estimateSpokenWords, formatDuration, humanize } from '../../../shared/format';
+import { ProjectContext } from './project-context';
+
+interface NextStep {
+  title: string;
+  text: string;
+  link?: string;
+  action?: string;
+}
+
+/** Project details and what to do next in the production pipeline. */
+@Component({
+  selector: 'app-project-overview',
+  imports: [RouterLink, DatePipe],
+  template: `
+    @if (ctx.project(); as p) {
+      <div class="grid">
+        <div class="card next">
+          <span class="eyebrow">Next step</span>
+          <h2>{{ next().title }}</h2>
+          <p class="muted">{{ next().text }}</p>
+          @if (next().link) {
+            <a [routerLink]="next().link" class="btn btn-primary btn-sm">{{ next().action }}</a>
+          }
+        </div>
+
+        <dl class="card details">
+          <div>
+            <dt>Format</dt>
+            <dd>{{ humanize(p.videoFormat) }}</dd>
+          </div>
+          <div>
+            <dt>Target duration</dt>
+            <dd>
+              {{ formatDuration(p.targetDurationSeconds) }}
+              <span class="faint">≈ {{ words() }} words</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Audience</dt>
+            <dd>{{ humanize(p.audienceLevel) }}</dd>
+          </div>
+          <div>
+            <dt>Visual style</dt>
+            <dd>{{ humanize(p.visualStyle) }}</dd>
+          </div>
+          <div>
+            <dt>Language</dt>
+            <dd class="mono">{{ p.language }}</dd>
+          </div>
+          <div>
+            <dt>Created</dt>
+            <dd>{{ p.createdAt | date: 'MMM d, y' }}</dd>
+          </div>
+          <div>
+            <dt>Updated</dt>
+            <dd>{{ p.updatedAt | date: 'MMM d, y HH:mm' }}</dd>
+          </div>
+        </dl>
+      </div>
+    }
+  `,
+  styles: `
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .next {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .next p {
+      margin: 0;
+    }
+    .details {
+      margin: 0;
+      display: grid;
+      gap: 12px;
+    }
+    .details div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    dt {
+      color: var(--text-muted);
+    }
+    dd {
+      margin: 0;
+      text-align: right;
+    }
+  `,
+})
+export class ProjectOverview {
+  protected readonly ctx = inject(ProjectContext);
+  protected readonly humanize = humanize;
+  protected readonly formatDuration = formatDuration;
+
+  protected readonly words = computed(() =>
+    estimateSpokenWords(this.ctx.project()?.targetDurationSeconds ?? 0),
+  );
+
+  protected readonly next = computed<NextStep>(() => {
+    switch (this.ctx.project()?.status) {
+      case 'DRAFT':
+        return {
+          title: 'Research the topic',
+          text: 'Collect authoritative sources and a fact-checked brief before writing the script.',
+          link: '../research',
+          action: 'Start research',
+        };
+      case 'RESEARCHING':
+        return {
+          title: 'Research in progress',
+          text: 'Sources are being read and the brief written. You can follow progress on the Research tab.',
+          link: '../research',
+          action: 'View progress',
+        };
+      case 'RESEARCH_READY':
+        return {
+          title: 'Review the research',
+          text: 'Verify or reject each fact. Verified facts will feed the script, which comes in the next slice.',
+          link: '../research',
+          action: 'Review facts',
+        };
+      default:
+        return {
+          title: 'More stages coming',
+          text: 'Script, scenes, narration and rendering arrive in upcoming milestones.',
+        };
+    }
+  });
+}

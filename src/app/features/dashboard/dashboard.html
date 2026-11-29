@@ -87,7 +87,7 @@
           <ul class="recent">
             @for (p of s.recentProjects; track p.id) {
               <li>
-                <a [routerLink]="['/projects', p.id, 'edit']" class="title">{{ p.title }}</a>
+                <a [routerLink]="['/projects', p.id]" class="title">{{ p.title }}</a>
                 <app-status-badge [status]="p.status" />
                 <span class="meta faint">
                   {{ formatDuration(p.targetDurationSeconds) }} · updated
